@@ -342,6 +342,8 @@
     this.now = clock || Date.now;
     this.limit = 1024 * 1024;
     this.failed = false;
+    this.epoch = 0;
+    this.clearPrepared();
     this.data = read(storage, CACHE, { version: 1, items: {} });
     this.sizes = Object.create(null);
     this.data.items =
@@ -399,17 +401,54 @@
       delete this.sizes[key];
     }
   };
-  Cache.prototype.get = function (key) {
-    var item = own(this.data.items, key) && this.data.items[key];
+  Cache.prototype.get = function (key, ttl) {
+    var item = this.entry(key);
     if (!item || !item.value || !item.at) return null;
     item.used = this.now();
     return {
       value: copy(item.value),
       at: item.at,
-      stale: this.now() - item.at >= 600000
+      stale: this.now() - item.at >= (typeof ttl === 'number' ? ttl : 600000)
     };
   };
+  Cache.prototype.entry = function (key) {
+    var stored = own(this.data.items, key) && this.data.items[key], prepared = this.prepared[key];
+    return prepared && (!stored || prepared.at > stored.at) ? prepared : stored;
+  };
+  Cache.prototype.isFresh = function (key, ttl) {
+    var entry = this.entry(key);
+    var age = entry && this.now() - entry.at;
+    return !!entry && age >= 0 && age < ttl;
+  };
+  Cache.prototype.clearPrepared = function () {
+    this.prepared = Object.create(null);
+    this.preparedBytes = 0;
+  };
+  Cache.prototype.dropPrepared = function (key) {
+    var entry = this.prepared[key];
+    if (!entry) return;
+    this.preparedBytes -= entry.bytes;
+    delete this.prepared[key];
+  };
+  Cache.prototype.prunePrepared = function (ttl) {
+    var self = this, now = this.now();
+    Object.keys(this.prepared).forEach(function (key) {
+      var age = now - self.prepared[key].at;
+      if (age < 0 || age >= ttl) self.dropPrepared(key);
+    });
+  };
+  Cache.prototype.putPrepared = function (key, value) {
+    var now = this.now(), entry = { at: now, used: now, value: value };
+    entry.bytes = (JSON.stringify(key).length + 1 + JSON.stringify(entry).length) * 2;
+    var old = this.prepared[key];
+    if (this.preparedBytes + entry.bytes - (old ? old.bytes : 0) > this.limit) return false;
+    this.dropPrepared(key);
+    this.prepared[key] = entry;
+    this.preparedBytes += entry.bytes;
+    return true;
+  };
   Cache.prototype.put = function (key, value) {
+    this.dropPrepared(key);
     this.data.items[key] = {
       at: this.now(),
       used: this.now(),
@@ -424,6 +463,8 @@
     }
   };
   Cache.prototype.clear = function () {
+    this.epoch++;
+    this.clearPrepared();
     this.data.items = {};
     this.sizes = Object.create(null);
     try {

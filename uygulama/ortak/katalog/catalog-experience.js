@@ -147,15 +147,17 @@
           s.notice = result.notice;
           s.result = result;
           s.loading = false;
+          var stillAtEntry = a.hasFocus('recommend-back');
           a.render(true);
-          a.focus(s.items.length ? 'card-0' : 'recommend-new');
+          if (stillAtEntry) a.focus(s.items.length ? 'card-0' : 'recommend-new');
         },
         function (error) {
           if (token !== a.generation || a.screen !== s || error.cancelled) return;
           s.loading = false;
           s.notice = 'Öneriler alınamadı. Yeniden deneyebilirsiniz.';
+          var stillAtEntry = a.hasFocus('recommend-back');
           a.render(true);
-          a.focus('recommend-new');
+          if (stillAtEntry) a.focus('recommend-new');
         }
       );
   };

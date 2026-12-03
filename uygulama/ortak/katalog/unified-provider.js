@@ -170,6 +170,7 @@
     if (!this.clients[site.id]) {
       var value = new site.Provider(this.cache),
         identity = { active: '', value: null };
+      if (root.CatalogRuntime) value = root.CatalogRuntime.cachedProvider(value, site, this.cache);
       capture(value, this.queue, identity, false, site);
       this.clients[site.id] = { provider: value, identity: identity };
     }
@@ -436,7 +437,7 @@
       token = this.begin(),
       sites = root.SiteRegistry.sites.filter(function (s) {
         return (
-          !s.virtual && (!query.section || root.CatalogSections.supported(s,query.section)) && (!query.quickQueries || !!query.quickQueries[s.id]) && (!query.type || !s.contentTypes || s.contentTypes.indexOf(query.type) >= 0)
+          !s.virtual && root.CatalogRuntime.supportsList(s, query) && (!query.quickQueries || !!query.quickQueries[s.id])
         );
       }),
       loadErrors = root.SiteRegistry.errors || [],

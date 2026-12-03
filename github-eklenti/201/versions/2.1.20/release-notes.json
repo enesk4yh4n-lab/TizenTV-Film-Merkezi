@@ -1,0 +1,4 @@
+{
+  "tr": "Kataloglar 3 saat saklanır. Ana sayfadan sonra diğer katalogların ilk sayfaları arka planda hazırlanır. Afiş beklerken Film Merkezi logosu gösterilir. Menü odağı ve yükleme sırasında sarı çerçevenin yer değiştirmesi düzeltildi.",
+  "en": "Catalogs are cached for 3 hours. Other catalog first pages are prepared after the home page loads. The Film Merkezi logo appears while posters load. Menu focus and focus jumps during loading were fixed."
+}

@@ -1,3 +1,11 @@
+## Çekirdek 2.1.20 · 3 Aralık 2026
+
+- Kataloglar 3 saat saklanıyor, aynı bölüme dönüşlerde tekrar tarama azalıyor.
+- Ana sayfa hazır olunca diğer katalogların ilk sayfaları arka planda hazırlanıyor.
+- Afişi eksik veya yüklenmekte olan içeriklerde Film Merkezi logosu görünüyor.
+- Üst menüdeki sarı çerçeve seçilen sekmede kalıyor.
+- Sırala, Filtrele, Site yanıtları ve detaydan dönüş odağı düzeltildi. Geç gelen sonuçlar başka düğmeye taşınan odağı koruyor.
+
 ## Çekirdek 2.1.19 · 26 Kasım 2026
 
 - Yetişkin filtresi, eser açıklamasındaki açık erotik veya yetişkin içerik sınıflandırmasını da kullanır.

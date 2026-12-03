@@ -57,6 +57,7 @@
     this.suspended = false;
     this.searchType = 'all';
     this.experience = root.CatalogRuntime.services(this);
+    this.warmup = new root.CatalogRuntime.Warmup(this);
     app.store.on('progressbegin', function (session) {
       var undo = self.series.captureProgress(self.library.get(session.contentId));
       if (undo) session.undo.push(undo);
@@ -93,6 +94,7 @@
       self.openTools();
     });
     document.addEventListener('keydown', function (e) {
+      self.warmupQuietUntil = Date.now() + 350;
       if(e.keyCode===13&&!self.editing&&!self.app.controller.content){if(self.okHeld){e.preventDefault();return;}self.okHeld=true;}
       self.key(e);
     });
@@ -112,6 +114,7 @@
         self.screen.checkNote = 'Kontrol durduruldu.';
       }
       self.suspended = true;
+      self.warmup.stop();
       self.experience.cancel();
       self.generation++;
       self.provider.cancel();
@@ -129,6 +132,7 @@
       )
         return;
       self.render(true);
+      self.warmup.start();
     });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
@@ -141,7 +145,8 @@
         self.provider.cancel();
         self.images.stop();
         self.hideKeyboard(false);
-      }
+        self.warmup.stop();
+      } else self.warmup.start();
     });
     if (!root.SiteSelection) {
       this.navigate(this.experience.settings ? this.experience.settings.landing() : 'home');
@@ -164,21 +169,27 @@
   };
   App.prototype.focus = function (key, scroll) {
     var n = typeof key === 'string' ? this.findFocus(key) : key;
-    if (!n) return false;
+    if (!n || n.disabled || !n.offsetWidth || !n.offsetHeight) return false;
     var area = el('catalog-scroll'),
       top = area.scrollTop;
-    n.focus();
+    if (document.activeElement !== n) n.focus();
+    if (document.activeElement !== n) return false;
     if (scroll === false) area.scrollTop = top;
-    else if (area.contains(n)) {
+    if (area.contains(n)) {
       var r = n.getBoundingClientRect(),
         a = area.getBoundingClientRect(),
         scale = a.width / area.offsetWidth;
-      if (r.top < a.top + 12) area.scrollTop -= (a.top + 12 - r.top) / scale;
-      else if (r.bottom > a.bottom - 12) area.scrollTop += (r.bottom - a.bottom + 12) / scale;
+      if (scroll !== false || r.bottom <= a.top || r.top >= a.bottom) {
+        if (r.top < a.top + 12) area.scrollTop -= (a.top + 12 - r.top) / scale;
+        else if (r.bottom > a.bottom - 12) area.scrollTop += (r.bottom - a.bottom + 12) / scale;
+      }
     }
     this.images.visible(area);
     this.scheduleLanguages(true);
     return true;
+  };
+  App.prototype.hasFocus = function (key) {
+    return !this.panel && document.activeElement && document.activeElement.getAttribute('data-focus') === key;
   };
   App.prototype.save = function () {
     if (!this.screen) return;
@@ -188,6 +199,7 @@
     this.screen.scroll = el('catalog-scroll').scrollTop;
   };
   App.prototype.begin = function () {
+    this.warmup.stop();
     if (this.experience) this.experience.cancel();
     if (this.screen && this.screen.checking) {
       this.screen.checking = false;
@@ -208,7 +220,7 @@
       })
     );
   };
-  App.prototype.selectSite = function (site) {
+  App.prototype.selectSite = function (site, landing) {
     this.begin();
     this.closePanel(false);
     this.sectionViews = {};
@@ -239,8 +251,8 @@
         n.style.display = site.contentTypes && site.contentTypes.indexOf(type) < 0 ? 'none' : '';
       }
     );
-    this.navigate(this.experience.settings ? this.experience.settings.landing() : 'home');
-    this.focus('search-activate');
+    this.navigate(landing || (this.experience.settings ? this.experience.settings.landing() : 'home'));
+    if (!landing) this.focus('search-activate');
   };
   App.prototype.navigate = function (kind) {
     if(kind==='discover')kind='home';
@@ -265,13 +277,14 @@
         title: section==='animation'?'ÇizgiFilm/Anime':section==='drama-short'?'Drama/Short':kind==='series'?'Diziler':'Filmler',
         section: section || kind,
         filters: {},
-        query: { type: section ? null : type, section: section || '' },
+        query: root.CatalogRuntime.listQuery(section || kind),
         items: [],
         startRow: 0,
         scroll: 0,
         focusKey: 'nav-' + kind
       };
       this.loadList(false);
+      this.focus('nav-' + kind, false);
     } else if (kind === 'watchlist') {
       this.screen = {
         kind: 'watchlist',
@@ -282,6 +295,7 @@
         focusKey: 'nav-watchlist'
       };
       this.render();
+      this.focus('nav-watchlist', false);
     } else if (kind === 'following') {
       this.screen = {
         kind: 'following',
@@ -299,10 +313,11 @@
         title: 'Ana Sayfa',
         loading: true,
         scroll: 0,
-        focusKey: 'search-activate',
+        focusKey: 'nav-home',
         railOffsets: {}
       };
       this.render();
+      this.focus('nav-home', false);
       this.loadHome();
     }
   };
@@ -310,12 +325,17 @@
     var self = this,
       s = this.screen,
       token = this.begin();
-    s.loading = true;
+    var preview = !force && root.CatalogRuntime.peek(this.site, this.cache, 'home', []);
+    if (preview && Array.isArray(preview.value.movies) && Array.isArray(preview.value.series)) { s.data = preview.value; s.catalogAt = preview.at; }
+    s.refreshing = !force && !!s.data;
+    s.loading = !s.refreshing;
+    s.keepVisible = false;
     s.error = null;
     this.render(true);
     this.provider.home(force).then(
       function (data) {
         if (token !== self.generation || self.screen !== s) return;
+        if (s.refreshing && root.CatalogRuntime.failedResponse(data)) { self.failure(new Error('Katalog yenilenemedi.'), s, token); return; }
         if (root.ContentSafety) {
           data = copy(data);
           data.movies = root.ContentSafety.filter(data.movies);
@@ -325,9 +345,15 @@
         }
         s.data = data;
         s.loading = false;
+        s.refreshing = false;
+        s.staleAt = null;
+        s.catalogAt = data.fetchedAt || Date.now();
+        s.catalogScope = root.CatalogRuntime.scope(self.site);
+        s.catalogEpoch = self.cache.epoch;
         self.rememberCards(data.movies.concat(data.series));
         self.render(true);
         self.hydrateContinue(s, token);
+        self.warmup.start();
       },
       function (error) {
         self.failure(error, s, token);
@@ -368,9 +394,13 @@
       previous = more ? s.next : null;
     if ((more && !previous) || s.kind !== 'list') return;
     this.save();
-    s.loading = true;
+    var keep = !more && !force && s.keepVisible && s.items && s.items.length;
+    s.keepVisible = false;
+    s.refreshing = !!keep;
+    s.loadingMore = !!more;
+    s.loading = !keep;
     s.error = null;
-    if (!more) {
+    if (!more && !keep) {
       s.items = [];
       s.next = null;
       s.startRow = 0;
@@ -382,6 +412,7 @@
     (supported?this.provider.list(s.query, previous, force):Promise.resolve({cards:[],next:null})).then(
       function (result) {
         if (token !== self.generation || self.screen !== s) return;
+        if (keep) s.items = [];
         var seen = {},
           added = [];
         s.items.forEach(function (c) {
@@ -398,17 +429,24 @@
         });
         var oldLength = s.items.length;
         s.items = s.items.concat(added);
+        if (keep && (s.startRow * COLS >= s.items.length || Number((/^card-(\d+)$/.exec(s.focusKey) || [])[1]) >= s.items.length)) {
+          s.startRow = 0; s.scroll = 0; s.focusKey = s.items.length ? 'card-0' : 'nav-' + (s.section || 'movies');
+        }
         s.next = root.ContentSafety && root.ContentSafety.enabled() ? result.next : added.length ? result.next : null;
+        s.loadingMore = false;
         s.loading = false;
+        s.refreshing = false;
+        s.catalogAt = result.fetchedAt || Date.now();
+        s.catalogScope = root.CatalogRuntime.scope(self.site);
+        s.catalogEpoch = self.cache.epoch;
         s.staleAt = result.staleAt;
         s.refreshError = result.refreshError;
         self.rememberCards(added);
-        if (more && added.length) {
+        if (more && added.length && self.hasFocus('load-more')) {
           s.startRow = Math.max(0, Math.floor(oldLength / COLS) - 2);
-          s.focusKey = 'card-' + oldLength;
+          self.renderFocusIntent = 'card-' + oldLength;
         }
         self.render(true);
-        if (more && added.length) self.focus(s.focusKey);
       },
       function (error) {
         self.failure(error, s, token);
@@ -418,12 +456,17 @@
   App.prototype.failure = function (error, screen, token) {
     if (token !== this.generation || this.screen !== screen || /ptal/.test(error.message)) return;
     screen.loading = false;
+    screen.loadingMore = false;
     screen.error = error.message;
     screen.pauseSiteId = error.sitePaused || error.cooldownUntil ? error.siteId : null;
     if (screen.pauseSiteId && !error.sitePaused)
       screen.error += ' · ' + root.CatalogSiteAvailability.message(screen.pauseSiteId);
     screen.errorReport = root.FilmErrorReporter && root.FilmErrorReporter.catalog(this, screen, error);
     screen.errorKind = error.providerUnavailable ? 'provider-error' : '';
+    if (screen.refreshing && (screen.data || screen.items && screen.items.length)) {
+      screen.refreshing = false; screen.error = null; screen.staleAt = screen.catalogAt || Date.now(); screen.refreshError = error.message;
+      this.render(true); return;
+    }
     if (screen.kind === 'search' && screen.selectedSuggestion && this.searchResultCards) {
       screen.items = this.searchResultCards(screen.items || [], screen);
       if (screen.items.length) {
@@ -437,6 +480,7 @@
   App.prototype.edit = function () {
     if (this.app.controller.content || this.panel) return;
     this.editing = true;
+    this.warmup.stop();
     if (this.experience && this.experience.suggestions) this.experience.suggestions.cancel();
     this.editBefore = el('catalog-search').value;
     el('search-activate').style.display = 'none';
@@ -454,6 +498,7 @@
     el('search-activate').style.display = '';
     el('search-activate').focus();
     if (this.experience && this.experience.suggestions) this.experience.suggestions.keyboardClosed(cancel);
+    this.warmup.start();
     return true;
   };
   App.prototype.searchResultCards = function (cards, screen) {
@@ -515,6 +560,7 @@
     if (!more) this.history = [];
     this.screen = s;
     s.loading = true;
+    s.loadingMore = !!more;
     s.error = null;
     s.searchWarning = false;
     var self = this,
@@ -544,21 +590,21 @@
         s.items = self.searchResultCards(items, s);
         s.next = result.next;
         s.loading = false;
+        s.loadingMore = false;
         s.staleAt = result.staleAt;
         s.searchNotice = result.searchNotice;
         s.unifiedProgress = result.unifiedProgress || s.unifiedProgress;
         self.rememberCards(s.items);
-        if (more) {
-          s.focusKey = 'load-more';
+        if (more && self.hasFocus('load-more')) {
+          self.renderFocusIntent = 'load-more';
           if (!s.next) {
             var visible = self.gridItems(),
               index = Math.max(0, visible.length - 1);
             s.startRow = Math.max(0, Math.floor(index / 6) - 2);
-            s.focusKey = 'card-' + index;
+            self.renderFocusIntent = 'card-' + index;
           }
         }
         self.render(true);
-        if (more && !self.editing) self.focus(s.focusKey);
       },
       function (error) {
         self.failure(error, s, token);
@@ -711,8 +757,9 @@
           });
           self.series.observe(detail);
         }
+        var stillAtEntry = self.hasFocus('detail-back');
         self.render(true);
-        if (!self.editing && !self.panel)
+        if (stillAtEntry && !self.editing && !self.panel)
           self.focus(detail.playbackUnavailableReason ? 'detail-favorite' : 'detail-play');
       },
       function (error) {
@@ -901,9 +948,13 @@
   };
   App.prototype.art = function (card, cls) {
     var frame = node('span', cls || 'catalog-art'),
-      placeholder = node('span', 'poster-fallback', card.title.slice(0, 100)),
+      placeholder = node('span', 'poster-fallback'),
+      logo = node('img'),
       img = node('img');
     placeholder.setAttribute('aria-hidden', 'true');
+    logo.src = 'header-logo.png';
+    logo.alt = '';
+    placeholder.appendChild(logo);
     img.alt = '';
     var poster = (cls === 'detail-art' || cls === 'hero-art') && card.posterLarge || card.poster;
     if (poster) img.setAttribute('data-art', poster);
@@ -1042,6 +1093,7 @@
           (job && job.token === token)
         )
           return;
+        if (!self.site.virtual && self.warmup.request) self.warmup.stop();
         job = { token: token, running: true };
         jobs[card.contentId] = job;
         count++;
@@ -1070,8 +1122,10 @@
           )
           .then(function () {
             job.running = false;
-            if (token === self.generation && screen === self.screen && !self.suspended)
+            if (token === self.generation && screen === self.screen && !self.suspended) {
               self.scheduleLanguages();
+              self.warmup.start();
+            }
           });
       }
     );
@@ -1269,10 +1323,10 @@
     if (s.next)
       parent.appendChild(
         button(
-          s.loading ? 'Yükleniyor…' : 'Daha fazla',
+          s.loading || s.loadingMore ? 'Yükleniyor…' : 'Daha fazla',
           'load-more',
           function () {
-            if (!s.loading) self.loadList(true);
+            if (!s.loading && !s.loadingMore) self.loadList(true);
           },
           'load-more-button'
         )
@@ -1537,8 +1591,7 @@
     if (!s || this.suspended) return;
     if (s.kind === 'watchlist') s.items = this.library.favorites();
     if (s.kind === 'following') s.items = this.series.following();
-    var activeKey = document.activeElement && document.activeElement.getAttribute('data-focus'),
-      scroll = restore ? s.scroll || 0 : 0,
+    var scroll = restore ? s.scroll || 0 : 0,
       parent = el('catalog-content'),
       oldImages = parent.querySelectorAll('img');
     parent.textContent = '';
@@ -1701,8 +1754,6 @@
     this.railTracks.forEach(function (track) {
       track.node.scrollLeft = (s.railOffsets[track.index] || 0) * 280;
     });
-    if (restore && !this.editing && !this.focus(activeKey, false))
-      this.focus(s.focusKey || 'search-activate', false);
     this.images.visible(el('catalog-scroll'));
     this.scheduleLanguages();
   };
@@ -1783,12 +1834,12 @@
     var self = this,
       s = this.screen;
     this.save();
-    var token = this.begin();
-    this.panel = { kind: 'loading', returnKey: 'filters' };
+    var token = this.begin(), pendingPanel = { kind: 'loading', returnKey: 'filters' };
+    this.panel = pendingPanel;
     this.renderPanel();
     this.provider.options().then(
       function (options) {
-        if (token !== self.generation || self.screen !== s || !self.panel) return;
+        if (token !== self.generation || self.screen !== s || self.panel !== pendingPanel) return;
         options = copy(options);
         options.imdb = (options.imdb || []).filter(function (option) {
           return /^\d+-10$/.test(option.value);
@@ -1809,7 +1860,7 @@
         self.renderPanel();
       },
       function (e) {
-        if (token !== self.generation || !self.panel) return;
+        if (token !== self.generation || self.panel !== pendingPanel) return;
         self.panel = { kind: 'filter-error', message: e.message, returnKey: 'filters' };
         self.renderPanel();
       }
@@ -1831,6 +1882,7 @@
     if (repositoriesChanged && this.screen && this.screen.kind === 'home') this.render(true);
     if (restore) this.focus(key || 'search-activate');
     if (settings) settings.afterClose();
+    this.warmup.start();
   };
   App.prototype.cycleFilter = function (key, delta) {
     var p = this.panel,
@@ -1849,6 +1901,7 @@
     this.renderPanel('filter-' + key);
   };
   App.prototype.renderPanel = function (focusKey) {
+    if (this.panel) this.warmup.stop();
     if(root.FilmUpdateCenter&&root.FilmUpdateCenter.route(this))return;
     if(this.panel&&this.panel.wizard&&root.FilmSetupWizard){root.FilmSetupWizard.attach(this.app);return;}
     document.getElementById('catalog-modal-card').classList.remove('fm-setup-discovery');
