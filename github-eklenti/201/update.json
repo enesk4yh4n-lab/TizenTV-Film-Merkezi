@@ -1,64 +1,12 @@
 {
   "schemaVersion": 1,
   "channel": "stable",
-  "revision": 137,
-  "updateVersion": "2.1.10",
-  "minAppVersion": "2.0.1",
-  "manifest": "versions/2.1.10/manifest.json",
-  "manifestSha256": "d543c307c431a8548c7889b018eb911d4d6a3e4528b9bb94d75a0a9001f25386",
+  "revision": 138,
+  "updateVersion": "2.1.17",
+  "minAppVersion": "2.0.3",
+  "manifest": "versions/2.1.17/manifest.json",
+  "manifestSha256": "d30d39453a45cf8b5b3902c7bb5869db2d8ef2dbe1538be114a8b32a9114f423",
   "alternatives": [
-    {
-      "updateVersion": "2.1.12",
-      "minAppVersion": "2.0.3",
-      "requires": [
-        "unified-repository-v1"
-      ],
-      "manifest": "versions/2.1.12/manifest.json",
-      "manifestSha256": "4fc3227536d4d0014f2a8121cad872767756d79696e2e5c370b7cfd82e1301ca"
-    },
-    {
-      "updateVersion": "2.1.13",
-      "minAppVersion": "2.0.3",
-      "requires": [
-        "unified-repository-v1",
-        "media-fragment-32-mib"
-      ],
-      "manifest": "versions/2.1.13/manifest.json",
-      "manifestSha256": "fc54dda79abb5957b078167b605c8a28116b571317b17c867120678fbfe7e55b"
-    },
-    {
-      "updateVersion": "2.1.15",
-      "minAppVersion": "2.0.3",
-      "requires": [
-        "unified-repository-v1",
-        "media-fragment-32-mib",
-        "managed-plugin-budgets-v1"
-      ],
-      "manifest": "versions/2.1.15/manifest.json",
-      "manifestSha256": "321767ab9866b913f8dd7797ad57b86dd9d6f61aadb5bc192d7f72d8a2678b78"
-    },
-    {
-      "updateVersion": "2.1.16",
-      "minAppVersion": "2.0.3",
-      "requires": [
-        "unified-repository-v1",
-        "media-fragment-32-mib",
-        "managed-plugin-budgets-v1"
-      ],
-      "manifest": "versions/2.1.16/manifest.json",
-      "manifestSha256": "d36c289502a800523a256434f8f97c79575a07af013bf1898cfab62450337c77"
-    },
-    {
-      "updateVersion": "2.1.17",
-      "minAppVersion": "2.0.3",
-      "requires": [
-        "unified-repository-v1",
-        "media-fragment-32-mib",
-        "managed-plugin-budgets-v1"
-      ],
-      "manifest": "versions/2.1.17/manifest.json",
-      "manifestSha256": "d30d39453a45cf8b5b3902c7bb5869db2d8ef2dbe1538be114a8b32a9114f423"
-    },
     {
       "updateVersion": "2.1.18",
       "minAppVersion": "2.0.3",
@@ -92,5 +40,10 @@
       "manifest": "versions/2.1.20/manifest.json",
       "manifestSha256": "9f8eaffbc4c74c8a258295f67e3959d3499688793ee723e631131991b7f188f4"
     }
+  ],
+  "requires": [
+    "unified-repository-v1",
+    "media-fragment-32-mib",
+    "managed-plugin-budgets-v1"
   ]
 }
