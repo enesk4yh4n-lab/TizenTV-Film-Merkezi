@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "channel": "stable",
-  "revision": 136,
+  "revision": 137,
   "updateVersion": "2.1.10",
   "minAppVersion": "2.0.1",
   "manifest": "versions/2.1.10/manifest.json",
@@ -25,17 +25,6 @@
       ],
       "manifest": "versions/2.1.13/manifest.json",
       "manifestSha256": "fc54dda79abb5957b078167b605c8a28116b571317b17c867120678fbfe7e55b"
-    },
-    {
-      "updateVersion": "2.1.14",
-      "minAppVersion": "2.0.3",
-      "requires": [
-        "unified-repository-v1",
-        "media-fragment-32-mib",
-        "managed-plugin-budgets-v1"
-      ],
-      "manifest": "versions/2.1.14/manifest.json",
-      "manifestSha256": "65de36086b90ce81a8e0a8c3f4492096cc3b2e84d6507a0c2a8114b3194f3055"
     },
     {
       "updateVersion": "2.1.15",
