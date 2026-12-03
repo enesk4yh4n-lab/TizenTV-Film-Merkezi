@@ -1,3 +1,12 @@
+## Çekirdek 2.1.21 · 4 Aralık 2026
+
+- Ana Sayfa ve katalogların ilk sayfaları uygulama kapatılıp açıldığında korunuyor. Geçerli 3 saatlik önbellek yeniden taramayı azaltıyor.
+- Ana Sayfa’da Site yanıtları yanına, kataloglarda Sırala ve Filtrele şeridine **Yenile** eklendi. Yalnız açık bölüm yenileniyor.
+- Yenileme sırasında kartlar görünür kalıyor; çift basış ikinci işlem başlatmıyor ve kumanda odağı korunuyor.
+- Bağlantı hatasında eski kartlar korunuyor. Tamamlanma, kısmi yenileme ve tekrar deneme durumları açıkça gösteriliyor.
+
+Mevcut **WGT 2.0.3** ile Güncelleme Merkezi’nden yüklenebilir. WGT ve eklenti paketleri değişmedi. Tizen 3 emülatöründe sınandı; fiziksel TV kabulü ayrıca yapılmadı.
+
 ## Çekirdek 2.1.20 · 3 Aralık 2026
 
 - Kataloglar 3 saat saklanıyor, aynı bölüme dönüşlerde tekrar tarama azalıyor.

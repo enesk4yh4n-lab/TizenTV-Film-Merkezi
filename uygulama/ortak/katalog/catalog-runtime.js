@@ -24,7 +24,51 @@
   function cacheKey(site, method, args) { return 'catalog-response-v1|' + scope(site) + '|' + method + '|' + JSON.stringify(stable(args)); }
   function peek(site, cache, method, args) {
     if (!cache || typeof cache.get !== 'function') return null;
-    try { var hit = cache.get(cacheKey(site, method, args || []), catalogTTL); return hit && Date.now() - hit.at >= 0 && Date.now() - hit.at < 86400000 ? hit : null; } catch (ignore) { return null; }
+    try {
+      if (site.virtual && (method === 'home' || method === 'list')) return preview(site, cache, method, args || []);
+      var hit = cache.get(cacheKey(site, method, args || []), catalogTTL); return hit && Date.now() - hit.at >= 0 && Date.now() - hit.at < 86400000 ? hit : null; } catch (ignore) { return null; }
+  }
+  function preview(site, cache, method, args) {
+    var query = args[0] || {}, cards = [], seen = Object.create(null), at = Infinity, stale = false, total = 0;
+    var hub = root.ChainApp && root.ChainApp.hub;
+    root.SiteRegistry.sites.forEach(function (source) {
+      if (source.virtual || method === 'list' && !supportsList(source, query)) return;
+      var hit = peek(source, cache, method, args);
+      if (!hit) { stale = true; return; }
+      at = Math.min(at, hit.at); stale = stale || hit.stale; total++;
+      var rows = method === 'home' ? (hit.value.movies || []).concat(hit.value.series || []) : hit.value.cards || [];
+      rows.forEach(function (card) {
+        var current = hub && hub.card(card.contentId) || card;
+        if (!current || seen[current.contentId]) return;
+        seen[current.contentId] = true; cards.push(current);
+      });
+    });
+    if (!total) return null;
+    if (root.ContentSafety) cards = root.ContentSafety.filter(cards);
+    var value = method === 'home' ? {
+      movies: cards.filter(function (card) { return card.type === 'movie'; }),
+      series: cards.filter(function (card) { return card.type === 'series'; }), hero: cards[0] || null
+    } : { cards: cards, next: null };
+    value.catalogCached = !stale;
+    return { value: value, at: at, stale: stale };
+  }
+  function pageKeys(site) {
+    var keys = [], sites = site.virtual ? root.SiteRegistry.sites.filter(function (s) { return !s.virtual; }) : [site];
+    sites.forEach(function (source) {
+      keys.push(cacheKey(source, 'home', []));
+      if (source.supportsQuickFilters) keys.push(cacheKey(source, 'options', []));
+      ['movies', 'series', 'animation', 'drama-short'].forEach(function (section) {
+        var query = listQuery(section);
+        if (supportsList(source, query)) keys.push(cacheKey(source, 'list', [query, null]));
+      });
+    });
+    return keys;
+  }
+  function firstPage(method, query) {
+    return method === 'home' || method === 'options' || method === 'list' && !query[1] &&
+      ['movies', 'series', 'animation', 'drama-short'].some(function (section) {
+        return JSON.stringify(stable(query[0])) === JSON.stringify(stable(listQuery(section)));
+      });
   }
   function listQuery(section) {
     return section === 'movies' || section === 'series'
@@ -56,7 +100,7 @@
     var cache = app.cache, provider = app.provider, epoch = cache.epoch, token = app.generation;
     var cacheScope = scope(app.site);
     if (this.cache !== cache || this.cacheScope !== cacheScope || this.epoch !== epoch) {
-      if (this.cache === cache && this.cacheScope !== cacheScope) cache.clearPrepared();
+      cache.retainPages(pageKeys(app.site));
       this.attempts = {};
       this.cache = cache;
       this.cacheScope = cacheScope;
@@ -64,7 +108,6 @@
       this.spaceBlockedUntil = 0;
     }
     if (this.spaceBlockedUntil > Date.now()) return;
-    cache.prunePrepared(catalogTTL);
     var sites = app.site.virtual ? root.SiteRegistry.sites.filter(function (site) { return !site.virtual; }) : [app.site];
     var jobs = [], visited = Object.create(null), localQueue = new root.CatalogWire.Queue();
     this.sectionNames.forEach(function (section) {
@@ -169,19 +212,24 @@
     ['home', 'list', 'search', 'options'].forEach(function (method) {
       var original = provider[method];
       // Aggregate pagination holds a live ResultSet. Cache its raw site responses instead.
-      if (typeof original !== 'function' || site.virtual && method !== 'home') return;
+      if (typeof original !== 'function' || site.virtual) return;
       provider[method] = function () {
         var args = Array.prototype.slice.call(arguments), forceAt = method === 'list' ? 2 : method === 'search' ? 1 : method === 'home' ? 0 : -1;
         var force = forceAt >= 0 && args[forceAt] === true, query = method === 'home' || method === 'options' ? [] : [args[0] || null, method === 'list' ? args[1] || null : args[2] || null];
         var token = generation, key = cacheKey(site, method, query), hit = peek(site, cache, method, query);
         function check() { if (token !== generation) { var e = new Error('İptal edildi.'); e.cancelled = true; throw e; } }
-        if (!force && hit && !hit.stale) return Promise.resolve().then(function () { check(); hit.value.fetchedAt = hit.at; return hit.value; });
+        if (!force && hit && !hit.stale) return Promise.resolve().then(function () { check(); hit.value.fetchedAt = hit.at; hit.value.catalogCached = true; return hit.value; });
         if (!force && pending[key]) return pending[key];
         var job = Promise.resolve().then(function () { check(); starting = true; try { return original.apply(provider, args); } finally { starting = false; } }).then(function (value) {
           check();
           // Runtime media URLs and player sessions never enter this catalog cache.
           if (pending[key] === job && cacheable(value)) {
-            try { var plain = clean(value); plain.fetchedAt = Date.now(); cache.put(key, plain); value.fetchedAt = plain.fetchedAt; } catch (ignore) {}
+            try {
+              var plain = clean(value); plain.fetchedAt = Date.now();
+              if (firstPage(method, query)) cache.putPage(key, plain);
+              else cache.put(key, plain);
+              value.fetchedAt = plain.fetchedAt;
+            } catch (ignore) {}
           }
           return value;
         });
@@ -194,7 +242,7 @@
   }
   root.CatalogRuntime = {
     catalogTTL: catalogTTL, scope: scope, peek: peek, cachedProvider: cachedProvider, failedResponse: failedResponse,
-    listQuery: listQuery, supportsList: supportsList, Warmup: Warmup,
+    listQuery: listQuery, supportsList: supportsList, Warmup: Warmup, pageKeys: pageKeys,
     services: function (app) {
       return new root.CatalogExperience(app);
     },
@@ -217,6 +265,7 @@
       try {
         if (!site || typeof site.Provider !== 'function')
           throw new Error('Site sağlayıcısı bulunamadı.');
+        cache.retainPages(pageKeys(site));
         return cachedProvider(new site.Provider(cache), site, cache);
       } catch (error) {
         error.providerUnavailable = true;

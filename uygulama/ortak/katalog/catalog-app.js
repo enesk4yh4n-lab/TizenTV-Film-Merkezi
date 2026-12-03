@@ -114,6 +114,7 @@
         self.screen.checkNote = 'Kontrol durduruldu.';
       }
       self.suspended = true;
+      self.cancelCatalogRefresh();
       self.warmup.stop();
       self.experience.cancel();
       self.generation++;
@@ -136,6 +137,7 @@
     });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
+        self.cancelCatalogRefresh();
         if (self.screen && self.screen.checking) {
           self.screen.checking = false;
           self.screen.checkNote = 'Kontrol durduruldu.';
@@ -199,6 +201,7 @@
     this.screen.scroll = el('catalog-scroll').scrollTop;
   };
   App.prototype.begin = function () {
+    if (!this.startingCatalogRefresh) this.cancelCatalogRefresh();
     this.warmup.stop();
     if (this.experience) this.experience.cancel();
     if (this.screen && this.screen.checking) {
@@ -327,7 +330,8 @@
       token = this.begin();
     var preview = !force && root.CatalogRuntime.peek(this.site, this.cache, 'home', []);
     if (preview && Array.isArray(preview.value.movies) && Array.isArray(preview.value.series)) { s.data = preview.value; s.catalogAt = preview.at; }
-    s.refreshing = !force && !!s.data;
+    s.cachedCatalog = !!(preview && !preview.stale);
+    s.refreshing = (!force || s.manualRefreshing) && !!s.data;
     s.loading = !s.refreshing;
     s.keepVisible = false;
     s.error = null;
@@ -344,6 +348,7 @@
           if (!root.ContentSafety.allow(data.hero)) data.hero = null;
         }
         s.data = data;
+        s.cachedCatalog = data.catalogCached === true;
         s.loading = false;
         s.refreshing = false;
         s.staleAt = null;
@@ -351,9 +356,11 @@
         s.catalogScope = root.CatalogRuntime.scope(self.site);
         s.catalogEpoch = self.cache.epoch;
         self.rememberCards(data.movies.concat(data.series));
+        var manual = s.manualRefreshing;
+        self.finishCatalogRefresh(s, data);
         self.render(true);
         self.hydrateContinue(s, token);
-        self.warmup.start();
+        if (!manual) self.warmup.start();
       },
       function (error) {
         self.failure(error, s, token);
@@ -361,6 +368,7 @@
     );
   };
   App.prototype.hydrateContinue = function (screen, token) {
+    if (screen.cachedCatalog) return;
     var self = this,
       missing = this.library
         .continueWatching(this.watchEntries())
@@ -394,8 +402,16 @@
       previous = more ? s.next : null;
     if ((more && !previous) || s.kind !== 'list') return;
     this.save();
-    var keep = !more && !force && s.keepVisible && s.items && s.items.length;
+    var preview = !more && !force && root.CatalogRuntime.peek(this.site, this.cache, 'list', [s.query, null]);
+    if (preview) {
+      s.items = root.ContentSafety ? root.ContentSafety.filter(preview.value.cards) : preview.value.cards;
+      s.catalogAt = preview.at;
+      s.keepVisible = !!s.items.length;
+      s.staleAt = preview.stale ? preview.at : null;
+    }
+    var keep = !more && ((!force && s.keepVisible) || s.manualRefreshing) && s.items && s.items.length;
     s.keepVisible = false;
+    s.cachedCatalog = !!(preview && !preview.stale);
     s.refreshing = !!keep;
     s.loadingMore = !!more;
     s.loading = !keep;
@@ -412,6 +428,7 @@
     (supported?this.provider.list(s.query, previous, force):Promise.resolve({cards:[],next:null})).then(
       function (result) {
         if (token !== self.generation || self.screen !== s) return;
+        if (keep && root.CatalogRuntime.failedResponse(result)) { self.failure(new Error('Katalog yenilenemedi.'), s, token); return; }
         if (keep) s.items = [];
         var seen = {},
           added = [];
@@ -436,12 +453,14 @@
         s.loadingMore = false;
         s.loading = false;
         s.refreshing = false;
+        s.cachedCatalog = result.catalogCached === true;
         s.catalogAt = result.fetchedAt || Date.now();
         s.catalogScope = root.CatalogRuntime.scope(self.site);
         s.catalogEpoch = self.cache.epoch;
         s.staleAt = result.staleAt;
         s.refreshError = result.refreshError;
         self.rememberCards(added);
+        self.finishCatalogRefresh(s, result);
         if (more && added.length && self.hasFocus('load-more')) {
           s.startRow = Math.max(0, Math.floor(oldLength / COLS) - 2);
           self.renderFocusIntent = 'card-' + oldLength;
@@ -455,6 +474,7 @@
   };
   App.prototype.failure = function (error, screen, token) {
     if (token !== this.generation || this.screen !== screen || /ptal/.test(error.message)) return;
+    this.finishCatalogRefresh(screen, null, error);
     screen.loading = false;
     screen.loadingMore = false;
     screen.error = error.message;
@@ -476,6 +496,51 @@
       }
     }
     this.render(true);
+  };
+  App.prototype.cancelCatalogRefresh = function () {
+    clearTimeout(this.refreshNoticeTimer);
+    if (this.refreshScreen) {
+      if (this.refreshScreen.manualRefreshing) this.refreshScreen.refreshing = false;
+      this.refreshScreen.manualRefreshing = false;
+      this.refreshScreen.refreshNotice = null;
+    }
+    this.refreshScreen = null;
+  };
+  App.prototype.refreshCatalog = function () {
+    var s = this.screen, p = s && (s.unifiedProgress || s.data && s.data.unifiedProgress);
+    if (!s || ['home', 'list'].indexOf(s.kind) < 0 || this.suspended || this.panel || this.editing ||
+        s.manualRefreshing || s.loading || s.loadingMore || s.refreshing || p && p.running) return;
+    this.cancelCatalogRefresh();
+    this.save();
+    this.refreshScreen = s;
+    s.manualRefreshing = true;
+    this.startingCatalogRefresh = true;
+    try {
+      // A provider may keep an internal list cache without a force argument.
+      // Recreate its catalog client; saved pages and user records remain intact.
+      this.warmup.stop();
+      this.provider.cancel();
+      this.provider = root.CatalogRuntime.provider(this.site, this.cache);
+      if (this.decorateProvider) this.decorateProvider();
+      if (s.kind === 'home') this.loadHome(true);
+      else this.loadList(false, true);
+    } catch (error) {
+      this.failure(error, s, this.generation);
+    } finally { this.startingCatalogRefresh = false; }
+  };
+  App.prototype.finishCatalogRefresh = function (s, result, error) {
+    if (!s.manualRefreshing || this.refreshScreen !== s) return;
+    var self = this, progress = result && result.unifiedProgress;
+    s.manualRefreshing = false;
+    s.refreshNotice = error || result && result.staleAt ? 'error' : progress && (progress.sites || []).some(function (site) {
+      return ['error', 'blocked', 'paused', 'cancelled', 'stale', 'limited'].indexOf(site.status) >= 0;
+    }) ? 'partial' : 'done';
+    clearTimeout(this.refreshNoticeTimer);
+    if (s.refreshNotice === 'done') this.refreshNoticeTimer = setTimeout(function () {
+      if (self.screen !== s || self.refreshScreen !== s || s.manualRefreshing) return;
+      s.refreshNotice = null;
+      if (root.CatalogToolbar) root.CatalogToolbar.refreshButton(self, el('catalog-content'));
+    }, 2500);
   };
   App.prototype.edit = function () {
     if (this.app.controller.content || this.panel) return;
@@ -1057,7 +1122,7 @@
     }, 80);
   };
   App.prototype.hydrateLanguages = function () {
-    if (this.suspended || document.hidden || this.panel || !this.screen || this.screen.loading)
+    if (this.suspended || document.hidden || this.panel || !this.screen || this.screen.loading || this.screen.cachedCatalog)
       return;
     var self = this,
       token = this.generation,

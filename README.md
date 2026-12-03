@@ -4,11 +4,11 @@ Samsung Tizen TV’ler için ücretsiz ve açık kaynaklı bir **medya merkezi**
 
 **2.x yapısı:** Site ve çözümleyiciler kullanıcının seçtiği depolardan ayrı paketler olarak kurulur. WGT hazır site veya önceden seçili depo içermez.
 
-## Son güncelleme · Çekirdek 2.1.20
+## Son güncelleme · Çekirdek 2.1.21
 
-- Kataloglar 3 saat saklanıyor ve diğer bölümler arka planda hazırlanıyor.
-- Afişler gelene kadar Film Merkezi logosu görünüyor.
-- Kumanda odağı ve menüler arası sarı çerçeve geçişleri düzeltildi.
+- Kataloglar uygulama kapatılıp açıldığında korunuyor.
+- Ana Sayfa ve kataloglara **Yenile** düğmesi eklendi.
+- Yenileme sırasında kartlar ve kumanda odağı korunuyor.
 
 Mevcut **WGT 2.0.3** üzerinden güncelleyebilirsiniz. [Ayrıntılı sürüm notları](CHANGELOG.md).
 

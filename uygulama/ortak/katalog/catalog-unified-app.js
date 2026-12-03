@@ -227,6 +227,7 @@
       return entries;
     };
     P.hydrateContinue = function (screen, token) {
+      if (screen.cachedCatalog) return;
       if (!this.site.virtual) return hydrateContinue.call(this, screen, token);
       var self = this,
         missing = this.library
@@ -265,8 +266,16 @@
         oldIds = (more ? s.items : []).map(function (c) {
           return c.contentId;
         });
-      var keep = !more && !force && s.keepVisible && s.items && s.items.length;
+      var preview = !more && !force && root.CatalogRuntime.peek(this.site, this.cache, 'list', [s.query, null]);
+      if (preview) {
+        s.items = root.ContentSafety ? root.ContentSafety.filter(preview.value.cards) : preview.value.cards;
+        s.catalogAt = preview.at;
+        s.keepVisible = !!s.items.length;
+        s.staleAt = preview.stale ? preview.at : null;
+      }
+      var keep = !more && ((!force && s.keepVisible) || s.manualRefreshing) && s.items && s.items.length;
       s.keepVisible = false;
+      s.cachedCatalog = !!(preview && !preview.stale);
       s.refreshing = !!keep;
       s.loadingMore = !!more;
       s.loading = !keep;
@@ -291,10 +300,14 @@
           s.loading = false;
           s.loadingMore = false;
           s.refreshing = false;
+          s.staleAt = result.staleAt || null;
+          s.refreshError = result.refreshError || null;
+          s.cachedCatalog = result.catalogCached === true;
           s.catalogAt = result.fetchedAt || Date.now();
           s.catalogScope = root.CatalogRuntime.scope(self.site);
           s.catalogEpoch = self.cache.epoch;
           s.unifiedProgress = result.unifiedProgress;
+          self.finishCatalogRefresh(s, result);
           var first = -1;
           s.items.some(function (c, i) {
             if (oldIds.indexOf(c.contentId) < 0) {
@@ -442,6 +455,7 @@
               ? 'Arama durduruldu · ' + progress.done + '/' + progress.total + ' site'
               : 'Site yanıtları tamamlandı · ' + progress.total + ' site'
       );
+      if (s.kind === 'home' && root.CatalogToolbar) root.CatalogToolbar.refreshButton(this, status);
     };
     P.renderHome = function (parent, s) {
       renderHome.call(this, parent, s);

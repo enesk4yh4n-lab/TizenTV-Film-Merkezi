@@ -555,11 +555,13 @@
       // Progress-only publications do not change the catalog's data revision.
       // The generation and count also distinguish a new collection/result set.
       r.catalogRevision = token + ':' + self.hub.revision + ':' + cards.length;
+      r.catalogCached = kind !== 'search' && states.every(function (state) { return state.cached === true; });
       return r;
     }
     if(kind==='list'&&query.section)root.CatalogSections.known(self.hub,query.section,root.SiteRegistry.sites.filter(function(site){return !site.virtual;}).map(function(site){return site.id;}),self.hub.merging).forEach(function(card){if(ids.indexOf(card.contentId)<0){ids.push(card.contentId);view.remember(card);}});
     var received = [],
       observedSources = {},
+      cachedSources = {},
       admission = Promise.resolve(),
       enrichment = false,
       metadataWaiting = {},
@@ -593,7 +595,7 @@
       cards.forEach(function (card) {
         var key = card.providerId + '|' + card.pageUrl.replace(/#.*$/, '');
         metadataWaiting[key] = card;
-        if (self.hub.merging !== false) self.identityPending[key] = card;
+        if (self.hub.merging !== false && (kind === 'search' || !cachedSources[card.contentId])) self.identityPending[key] = card;
       });
       admission = admission
         .then(null, function () {})
@@ -854,7 +856,9 @@
                     typeof c.title === 'string'
                   );
                 });
+                state.cached = value.catalogCached === true;
                 cards.forEach(function (c) {
+                  if (state.cached) cachedSources[c.contentId] = true;
                   if (!c.providerId) c.providerId = site.id;
                   rememberIdentity(c);
                 });

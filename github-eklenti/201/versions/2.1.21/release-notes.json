@@ -1,0 +1,4 @@
+{
+  "tr": "Kataloglar uygulama kapatılıp açıldığında korunur; 3 saat dolmadan tekrar tarama azalır. Ana Sayfa ve kataloglara Yenile düğmesi eklendi. Yalnız açık bölüm yenilenir. Yenileme sırasında kartlar ve kumanda odağı korunur. Bağlantı kesilirse mevcut içerikle devam edebilirsiniz.",
+  "en": "Catalogs are retained after reopening the app, reducing repeated scans within 3 hours. A Refresh button is available on Home and catalog lists. Only the open section is refreshed. Cards and remote focus stay visible while refreshing. Existing content remains available if the connection fails."
+}
