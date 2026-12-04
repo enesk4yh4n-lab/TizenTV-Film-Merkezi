@@ -215,15 +215,18 @@
       if (typeof original !== 'function' || site.virtual) return;
       provider[method] = function () {
         var args = Array.prototype.slice.call(arguments), forceAt = method === 'list' ? 2 : method === 'search' ? 1 : method === 'home' ? 0 : -1;
-        var force = forceAt >= 0 && args[forceAt] === true, query = method === 'home' || method === 'options' ? [] : [args[0] || null, method === 'list' ? args[1] || null : args[2] || null];
-        var token = generation, key = cacheKey(site, method, query), hit = peek(site, cache, method, query);
+        var force = method === 'search' || forceAt >= 0 && args[forceAt] === true, query = method === 'home' || method === 'options' ? [] : [args[0] || null, method === 'list' ? args[1] || null : args[2] || null];
+        // A submitted search is live, including providers with their own cache.
+        // Coalesce the same in-flight page; never start duplicate requests for OK.
+        if (method === 'search') args[forceAt] = true;
+        var token = generation, key = cacheKey(site, method, query), hit = method === 'search' ? null : peek(site, cache, method, query);
         function check() { if (token !== generation) { var e = new Error('İptal edildi.'); e.cancelled = true; throw e; } }
         if (!force && hit && !hit.stale) return Promise.resolve().then(function () { check(); hit.value.fetchedAt = hit.at; hit.value.catalogCached = true; return hit.value; });
-        if (!force && pending[key]) return pending[key];
+        if ((method === 'search' || !force) && pending[key]) return pending[key];
         var job = Promise.resolve().then(function () { check(); starting = true; try { return original.apply(provider, args); } finally { starting = false; } }).then(function (value) {
           check();
           // Runtime media URLs and player sessions never enter this catalog cache.
-          if (pending[key] === job && cacheable(value)) {
+          if (method !== 'search' && pending[key] === job && cacheable(value)) {
             try {
               var plain = clean(value); plain.fetchedAt = Date.now();
               if (firstPage(method, query)) cache.putPage(key, plain);

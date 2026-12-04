@@ -1,3 +1,12 @@
+## Çekirdek 2.1.22 · 4 Aralık 2026
+
+- Aynı filmin kaynakları daha sık tek kartta toplanır. Arama sırasında eski, eksik kartların listede kalması düzeltildi.
+- Arama yenilendiğinde sitelerden güncel sonuçlar alınır. Aynı aramaya art arda basmak çift istek başlatmaz.
+- Oynatıcıda tahmini bitiş saatinin İstanbul için bir saat geri görünmesi düzeltildi.
+- Bir site eseri Türkçe ve özgün adıyla birlikte verdiğinde ayrı oluşmuş kartlar birleşebilir. Aynı adlı farklı yıllardaki yapımlar ayrı tutulur. Ortak kartın başlığı ve yılı birden fazla kaynağın verdiği bilgiyle gösterilir.
+
+Mevcut **WGT 2.0.3** üzerinden Güncelleme Merkezi’nden yüklenebilir. Tizen 3 emülatöründe doğrulandı.
+
 ## Çekirdek 2.1.21 · 4 Aralık 2026
 
 - Ana Sayfa ve katalogların ilk sayfaları uygulama kapatılıp açıldığında korunuyor. Geçerli 3 saatlik önbellek yeniden taramayı azaltıyor.

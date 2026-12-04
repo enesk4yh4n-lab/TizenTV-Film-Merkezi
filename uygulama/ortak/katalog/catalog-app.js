@@ -608,13 +608,16 @@
     if (more && (!this.screen.next || this.screen.kind !== 'search')) return;
     if (!more) this.experience.preferences.remember(query);
     this.save();
-    var s = more
+    var keepSearch = !more && !this.pendingMetadataRef && !this.pendingSuggestionCard &&
+        this.screen && this.screen.kind === 'search' && this.screen.query === query &&
+        !this.screen.selectedMetadataRef && !this.screen.selectedSuggestion,
+      s = more
         ? this.screen
         : {
             kind: 'search',
             title: 'Arama: ' + query,
             query: query,
-            items: [],
+            items: keepSearch ? this.screen.items.slice() : [],
             startRow: 0,
             scroll: 0,
             tab: 'all',
