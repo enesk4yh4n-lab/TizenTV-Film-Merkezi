@@ -147,28 +147,12 @@
         d = env.doc,
         k = kind(url),
         h = d.querySelector(c.heading || 'h1'),
-        schema = {},
+        schema =
+          env.schema.filter(function (s) {
+            return /^(?:Movie|TVSeries|TVEpisode)$/.test(s['@type']);
+          })[0] || {},
         result;
       if (!url || !h) throw new Error(c.name + ' içerik detayı bulunamadı.');
-      // Recommendation schemas can precede the work. Never use the first
-      // Movie block without binding it to this page's own heading and URL.
-      var candidates = env.schema.filter(function (s) {
-        if (!/^(?:Movie|TVSeries|TVEpisode)$/.test(s['@type'])) return false;
-        var explicit = s.url || s['@id'],
-          og = d.querySelector('meta[property="og:url"]'),
-          canonical = d.querySelector('link[rel="canonical"]'),
-          own = safe(og && og.getAttribute('content') || canonical && canonical.getAttribute('href'), url),
-          heading = U.clean(h.textContent),
-          name = U.clean(s.name);
-        if (explicit) return contentUrl(explicit) === url;
-        return own === url && name && (root.ContentIdentity ? root.ContentIdentity.name(name) === root.ContentIdentity.name(heading) : name === heading);
-      });
-      if (candidates.length === 1) schema = candidates[0];
-      else if (candidates.length > 1 && candidates.every(function (s) {
-        return s['@type'] === candidates[0]['@type'] && U.clean(s.name) === U.clean(candidates[0].name);
-      })) candidates.forEach(function (s) {
-        Object.keys(s).forEach(function (key) { if (!schema[key]) schema[key] = s[key]; });
-      });
       if (schema.url && contentUrl(schema.url) && (c.sameContent ? !c.sameContent(contentUrl(schema.url), url) : c.canonicalUrl ? id(schema.url) !== id(url) : contentUrl(schema.url) !== url))
         throw new Error(c.name + ' içerik kimliği yanıtla eşleşmiyor.');
       var title = U.clean(schema.name) || text(h),
@@ -182,7 +166,6 @@
         type: k,
         pageUrl: url,
         title: title,
-        rawTitle: text(h) || title,
         originalTitle: U.clean(
           schema.alternateName || text(d, c.originalTitle || 'h2.original-title')
         ),
@@ -477,7 +460,7 @@
           return P.detail(body, card);
         },
         force,
-        'detail-metadata-v2'
+        'detail'
       );
     };
     Provider.prototype.seriesLanguage = function () {

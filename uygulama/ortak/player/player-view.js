@@ -29,7 +29,6 @@
     this.gotoTime = 0;
     this.toastTimer = null;
     controller.on('open', function (content) {
-      self.clockTimezone = null;
       if (el('shell').style.display !== 'none') self.returnFocus = document.activeElement;
       el('shell').style.display = 'none';
       el('player-ui').style.display = 'block';
@@ -181,30 +180,6 @@
       el('toast').style.display = 'none';
     }, 5000);
   };
-  View.prototype.formatEndTime = function (date) {
-    if (this.clockTimezone == null) {
-      this.clockTimezone = '';
-      try {
-        if (root.tizen && root.tizen.time)
-          this.clockTimezone = root.tizen.time.getLocalTimezone() || '';
-      } catch (ignore) {}
-      if (!this.clockTimezone) {
-        try {
-          if (root.Intl && root.Intl.DateTimeFormat)
-            this.clockTimezone = root.Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-        } catch (ignoreIntl) {}
-      }
-    }
-    // Old Tizen timezone data still applies winter UTC+2 to Istanbul.
-    // Turkey has used UTC+3 throughout the year since September 2016.
-    var istanbul =
-        (this.clockTimezone === 'Europe/Istanbul' || this.clockTimezone === 'Turkey') &&
-        date.getTime() >= Date.UTC(2016, 8, 7),
-      clock = istanbul ? new Date(date.getTime() + 3 * 60 * 60 * 1000) : date,
-      hours = istanbul ? clock.getUTCHours() : clock.getHours(),
-      minutes = istanbul ? clock.getUTCMinutes() : clock.getMinutes();
-    return ('0' + hours).slice(-2) + ':' + ('0' + minutes).slice(-2);
-  };
   View.prototype.render = function (force) {
     var c = this.c,
       now = Date.now();
@@ -287,7 +262,7 @@
     text(
       'estimated-end',
       end
-        ? 'Bitiş ≈ ' + this.formatEndTime(end)
+        ? 'Bitiş ≈ ' + ('0' + end.getHours()).slice(-2) + ':' + ('0' + end.getMinutes()).slice(-2)
         : ''
     );
     var target = this.seekTarget === null ? c.position : this.seekTarget,

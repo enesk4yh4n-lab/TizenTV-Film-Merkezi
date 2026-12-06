@@ -143,21 +143,19 @@
       .then(
         function (result) {
           if (token !== a.generation || a.screen !== s) return;
-          s.items = root.ContentSafety ? root.ContentSafety.filter(result.cards) : result.cards;
+          s.items = result.cards;
           s.notice = result.notice;
           s.result = result;
           s.loading = false;
-          var stillAtEntry = a.hasFocus('recommend-back');
           a.render(true);
-          if (stillAtEntry) a.focus(s.items.length ? 'card-0' : 'recommend-new');
+          a.focus(s.items.length ? 'card-0' : 'recommend-new');
         },
         function (error) {
           if (token !== a.generation || a.screen !== s || error.cancelled) return;
           s.loading = false;
           s.notice = 'Öneriler alınamadı. Yeniden deneyebilirsiniz.';
-          var stillAtEntry = a.hasFocus('recommend-back');
           a.render(true);
-          if (stillAtEntry) a.focus('recommend-new');
+          a.focus('recommend-new');
         }
       );
   };
@@ -196,7 +194,7 @@
     status.setAttribute('role', 'status');
     parent.appendChild(status);
     var row = node('div', 'recommendation-cards');
-    (root.ContentSafety ? root.ContentSafety.filter(s.items) : s.items || []).forEach(function (card, i) {
+    (s.items || []).forEach(function (card, i) {
       row.appendChild(a.card(card, i));
     });
     parent.appendChild(row);
@@ -305,7 +303,9 @@
         'recommendation-prefs',
         'detail-text',
         'detail-more',
-        'detail-sites'
+        'detail-sites',
+        'ui-language',
+        'application-settings'
       ].indexOf(p.kind) < 0
     )
       return false;
@@ -323,12 +323,73 @@
             ? 'Ne izlesem?'
             : p.kind === 'detail-text'
               ? p.title
-              : p.kind === 'detail-sites'
-                ? 'İzlenecek site'
-                : 'Diğer işlemler'
+              : p.kind === 'application-settings'
+                ? 'Uygulama ayarları'
+              : p.kind === 'ui-language'
+                ? 'Arayüz dili'
+                : p.kind === 'detail-sites'
+                  ? 'İzlenecek site'
+                  : 'Diğer işlemler'
       )
     );
-    if (p.kind === 'recent-searches') {
+    if (p.kind === 'application-settings') {
+      box.appendChild(button('Dil / Language', 'settings-language', function () {
+        a.panel = { kind: 'ui-language', returnKey: 'catalog-tools' };
+        a.renderPanel('ui-language-' + root.FilmI18n.language());
+      }, 'filter-field'));
+      box.appendChild(node('h3', '', 'Aynı film ve dizileri birleştir'));
+      box.appendChild(node('p', 'catalog-note', 'Açıkken aynı içerikler tek kartta toplanır. Kapalıyken her sitenin sonucu ayrı gösterilir; birleştirme için ek doğrulama yapılmaz.'));
+      box.appendChild(node('p', 'catalog-note', 'Değiştirildiğinde katalog ana sayfası yenilenir. Listem ve izleme kayıtları korunur.'));
+      [[true, 'Açık'], [false, 'Kapalı']].forEach(function (row) {
+        var selected = self.preferences.merging() === row[0],
+          choice = button((selected ? '✓ ' : '') + tr(row[1]), 'app-merge-' + (row[0] ? 'on' : 'off'), function () {
+            if (self.preferences.merging() === row[0]) return;
+            a.begin();
+            self.preferences.merging(row[0]);
+            if (a.hub) a.hub.setMerging(row[0]);
+            a.closePanel(false);
+            a.history = [];
+            a.navigate('home');
+            if (self.preferences.blocked || self.preferences.failed)
+              a.app.view.toast('Tercih bu oturumda kullanılacak; kalıcı olarak kaydedilemedi.');
+          }, 'filter-field', true);
+        choice.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        box.appendChild(choice);
+      });
+    } else if (p.kind === 'ui-language') {
+      box.appendChild(
+        node(
+          'p',
+          'catalog-note',
+          'Yalnız arayüz dili değişir. Film bilgileri, TV klavyesi, ses ve altyazı tercihleri korunur.'
+        )
+      );
+      if (this.preferences.blocked || this.preferences.failed)
+        box.appendChild(
+          node(
+            'p',
+            'catalog-note',
+            'Dil tercihi bu oturumda kullanılacak; kalıcı olarak kaydedilemedi.'
+          )
+        );
+      [
+        ['tr', 'Türkçe'],
+        ['en', 'English']
+      ].forEach(function (row) {
+        var selected = root.FilmI18n.language() === row[0],
+          choice = button(
+            (selected ? '✓ ' : '') + row[1],
+            'ui-language-' + row[0],
+            function () {
+              root.FilmI18n.set(row[0]);
+            },
+            'filter-field',
+            true
+          );
+        choice.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        box.appendChild(choice);
+      });
+    } else if (p.kind === 'recent-searches') {
       var rows = this.preferences.list();
       box.appendChild(node('p', 'catalog-note', 'Seçtiğiniz sorgu açık katalogda aranır.'));
       rows.forEach(function (query, i) {

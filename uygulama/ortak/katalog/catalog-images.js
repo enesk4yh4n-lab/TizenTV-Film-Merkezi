@@ -106,22 +106,14 @@
     var self = this,
       item = this.cache[url];
     if (!url) return;
-    if (img.getAttribute('data-poster-url') !== url) {
-      img.setAttribute('data-poster-url', url);
-      img.style.opacity = '0';
-      if (img.parentNode) img.parentNode.removeAttribute('data-poster-ready');
-    }
     function show(value) {
       if (!document.contains(img)) return;
       img.onload = function () {
         img.style.opacity = '1';
-        img.removeAttribute('data-image-error');
-        if (img.parentNode) img.parentNode.setAttribute('data-poster-ready', 'true');
       };
       img.onerror = function () {
         img.style.opacity = '0';
         img.setAttribute('data-image-error', '1');
-        if (img.parentNode) img.parentNode.removeAttribute('data-poster-ready');
       };
       img.src = value.url;
     }

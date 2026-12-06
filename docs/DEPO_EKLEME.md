@@ -18,7 +18,7 @@ Depo, kurulabilecek site ve çözümleyici paketlerinin listesidir. Eklemek büt
 
 ![GitHub depo arama formu](gorseller/depo-arama.png)
 
-**TizenTV-Film-Merkezi** ana deposu P002/R002 çiftini sunar. **Film-Merkezi-Eklentiler** deposu aynı çifti de içerir. Bir depodan kurduysanız paketi ikinci kez kurmanız gerekmez.
+**Film-Merkezi-Eklentiler** veya seçtiğiniz başka bir uyumlu eklenti deposunu ekleyin. **TizenTV-Film-Merkezi** ana deposu uygulama ve çekirdek güncellemeleri içindir; eklenti deposu olarak eklenmez.
 
 Sonuçtan depoyu seçin. Gösterilen ad/adresi kontrol edip güveniyorsanız **Ekle** deyin. Teknik ayrıntıları açmak zorunlu değildir. Arama sonucu bir içerik/yayıncı onayı değildir.
 
@@ -30,7 +30,6 @@ Sonuçtan depoyu seçin. Gösterilen ad/adresi kontrol edip güveniyorsanız **E
 
 WGT **2.0.3** ile güncel indeks adı **`filmmerkezi-repository.json`**. Eski `filmmerkezi201-repository.json` adresi kayıtlıysa önce WGT 2.0.3’e geçin. **Güncelleme Merkezi → Depolarım → Adresini değiştir** yolundan aynı deponun yeni HTTPS adresini girin. Uygulama, yayıncı anahtarı ve depo kimliği eşleştiğinde mevcut paket kayıtlarını korur.
 
-- [Ana deponun HTTPS indeks adresi](https://raw.githubusercontent.com/enesk4yh4n-lab/TizenTV-Film-Merkezi/main/filmmerkezi-repository.json)
 - [Eklentiler deposunun HTTPS indeks adresi](https://raw.githubusercontent.com/enesk4yh4n-lab/Film-Merkezi-Eklentiler/main/filmmerkezi-repository.json)
 
 ## 4. Paketi kurun

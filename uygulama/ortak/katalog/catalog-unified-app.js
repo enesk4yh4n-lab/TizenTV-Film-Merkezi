@@ -124,6 +124,7 @@
     App.prototype = P;
     App.prototype.constructor = App;
     var begin = P.begin,
+      selectSite = P.selectSite,
       navigate = P.navigate,
       openDetail = P.openDetail,
       render = P.render,
@@ -162,7 +163,15 @@
         };
       return token;
     };
+    P.selectSite = function (site, landing) {
+      this.unifiedLanding = landing || null;
+      selectSite.call(this, site);
+    };
     P.navigate = function (kind) {
+      if (this.unifiedLanding) {
+        kind = this.unifiedLanding;
+        this.unifiedLanding = null;
+      }
       if (this.hub) this.series = new Series(this.hub);
       if (this.hub && this.site.virtual) {
         this.library = new root.UnifiedLibrary(this.hub);
@@ -179,13 +188,13 @@
         }
       }
       if (kind === 'history' && this.hub) {
+        this.save();if(root.CatalogToolbar)root.CatalogToolbar.remember(this);
+        if(root.CatalogToolbar&&this.sectionViews&&this.sectionViews.history){this.begin();this.history=[];root.CatalogToolbar.restore(this,'history');return;} 
         this.hideKeyboard(false);
         this.closePanel(false);
         this.save();
-        if (root.CatalogToolbar) root.CatalogToolbar.remember(this);
         this.begin();
         this.history = [];
-        if (root.CatalogToolbar && root.CatalogToolbar.restore(this, 'history')) return;
         this.screen = {
           kind: 'history',
           title: 'İzleme geçmişi',
@@ -195,7 +204,6 @@
           focusKey: 'nav-history'
         };
         this.render();
-        this.focus('nav-history', false);
         return;
       }
       return navigate.call(this, kind);
@@ -227,7 +235,6 @@
       return entries;
     };
     P.hydrateContinue = function (screen, token) {
-      if (screen.cachedCatalog) return;
       if (!this.site.virtual) return hydrateContinue.call(this, screen, token);
       var self = this,
         missing = this.library
@@ -266,22 +273,10 @@
         oldIds = (more ? s.items : []).map(function (c) {
           return c.contentId;
         });
-      var preview = !more && !force && root.CatalogRuntime.peek(this.site, this.cache, 'list', [s.query, null]);
-      if (preview) {
-        s.items = root.ContentSafety ? root.ContentSafety.filter(preview.value.cards) : preview.value.cards;
-        s.catalogAt = preview.at;
-        s.keepVisible = !!s.items.length;
-        s.staleAt = preview.stale ? preview.at : null;
-      }
-      var keep = !more && ((!force && s.keepVisible) || s.manualRefreshing) && s.items && s.items.length;
-      s.keepVisible = false;
-      s.cachedCatalog = !!(preview && !preview.stale);
-      s.refreshing = !!keep;
-      s.loadingMore = !!more;
-      s.loading = !keep;
+      s.loading = true;
       s.error = null;
       s.sectionUnsupported=!!(s.query.section&&!root.SiteRegistry.sites.some(function(site){return !site.virtual&&root.CatalogSections.supported(site,s.query.section);}));
-      if (!more && !keep) {
+      if (!more) {
         s.items = [];
         s.next = null;
         s.startRow = 0;
@@ -291,23 +286,10 @@
       this.provider.list(s.query, previous, force).then(
         function (result) {
           if (token !== self.generation || self.screen !== s) return;
-          if (keep && root.CatalogRuntime.failedResponse(result)) { self.failure(new Error('Katalog yenilenemedi.'), s, token); return; }
           s.items = result.cards;
-          if (keep && (s.startRow * 6 >= s.items.length || Number((/^card-(\d+)$/.exec(s.focusKey) || [])[1]) >= s.items.length)) {
-            s.startRow = 0; s.scroll = 0; s.focusKey = s.items.length ? 'card-0' : 'nav-' + (s.section || 'movies');
-          }
           s.next = result.next;
           s.loading = false;
-          s.loadingMore = false;
-          s.refreshing = false;
-          s.staleAt = result.staleAt || null;
-          s.refreshError = result.refreshError || null;
-          s.cachedCatalog = result.catalogCached === true;
-          s.catalogAt = result.fetchedAt || Date.now();
-          s.catalogScope = root.CatalogRuntime.scope(self.site);
-          s.catalogEpoch = self.cache.epoch;
           s.unifiedProgress = result.unifiedProgress;
-          self.finishCatalogRefresh(s, result);
           var first = -1;
           s.items.some(function (c, i) {
             if (oldIds.indexOf(c.contentId) < 0) {
@@ -316,11 +298,12 @@
             }
             return false;
           });
-          if (more && first >= 0 && self.hasFocus('load-more')) {
+          if (more && first >= 0) {
             s.startRow = Math.max(0, Math.floor(first / 6) - 2);
-            self.renderFocusIntent = 'card-' + first;
+            s.focusKey = 'card-' + first;
           }
           self.render(true);
+          if (more && first >= 0) self.focus(s.focusKey);
         },
         function (e) {
           self.failure(e, s, token);
@@ -348,7 +331,6 @@
         first = s.kind === 'home' ? !s.data : !(s.items && s.items.length),
         scroll = document.getElementById('catalog-scroll').scrollTop,
         token = this.generation;
-      if (s.refreshing && value.unifiedProgress && (value.unifiedProgress.running || root.CatalogRuntime.failedResponse(value))) { s.unifiedProgress = value.unifiedProgress; return; }
       if (s.kind === 'home') {
         if (!value.movies) return;
         s.data = value;
@@ -356,12 +338,10 @@
         if (!value.cards) return;
         s.items = s.kind === 'search' ? this.searchResultCards(value.cards, s) : value.cards;
         s.searchNotice = value.searchNotice;
-        if (!s.loadingMore || !value.unifiedProgress.running)
-          s.next = value.unifiedProgress.running ? null : value.next;
+        s.next = value.unifiedProgress.running ? null : value.next;
       }
       s.unifiedProgress = value.unifiedProgress;
       s.catalogRevision = value.catalogRevision;
-      if (!s.catalogAt) { s.catalogAt = Date.now(); s.catalogScope = root.CatalogRuntime.scope(this.site); }
       s.loading = !!(
         value.unifiedProgress &&
         value.unifiedProgress.running &&
@@ -393,19 +373,49 @@
       var s = this.screen;
       if (!this.site || !this.site.virtual || !s) return;
       if (!this.hub.merging) return;
+      var active = document.activeElement,
+        wanted = active && active.catalogCard,
+        match = /^card-(\d+)$/.exec(s.focusKey || ''),
+        visible = s.items && this.gridItems(s);
+      if (!wanted && match && visible) wanted = visible[Number(match[1])];
       if (s.items) s.items = this.hub.refreshCards(s.items);
       if (s.kind === 'home' && s.data) {
         s.data.movies = this.hub.refreshCards(s.data.movies);
         s.data.series = this.hub.refreshCards(s.data.series);
         if (s.data.hero) s.data.hero = this.hub.card(s.data.hero.contentId) || s.data.hero;
       }
+      this.unifiedFocusAfterRender =
+        active && active.catalogCard && wanted ? this.hub.resolveId(wanted.contentId) : null;
+      if (wanted && s.items) {
+        var hub = this.hub,
+          items = this.gridItems(s),
+          id = hub.resolveId(wanted.contentId),
+          index = items
+            .map(function (c) {
+              return hub.resolveId(c.contentId);
+            })
+            .indexOf(id);
+        if (index >= 0) s.focusKey = 'card-' + index;
+      }
     };
     P.render = function (restore) {
       if (this.suspended) return;
       clearTimeout(this.unifiedDrawTimer);
       this.unifiedDrawTimer = null;
+      this.refreshUnifiedScreen();
       if (this.screen && this.screen.kind === 'history') this.screen.items = this.hub.history();
       render.call(this, restore);
+      if (this.unifiedFocusAfterRender && !this.editing && !this.panel) {
+        var nodes = document.querySelectorAll('.catalog-card');
+        for (var fi = 0; fi < nodes.length; fi++)
+          if (
+            nodes[fi].catalogCard &&
+            this.hub.resolveId(nodes[fi].catalogCard.contentId) === this.unifiedFocusAfterRender
+          ) {
+            this.focus(nodes[fi], false);
+            break;
+          }
+      }
       if (!this.site || !this.site.virtual || !this.screen || this.suspended) return;
       var parent = document.getElementById('catalog-content'),
         s = this.screen,
@@ -455,7 +465,6 @@
               ? 'Arama durduruldu · ' + progress.done + '/' + progress.total + ' site'
               : 'Site yanıtları tamamlandı · ' + progress.total + ' site'
       );
-      if (s.kind === 'home' && root.CatalogToolbar) root.CatalogToolbar.refreshButton(this, status);
     };
     P.renderHome = function (parent, s) {
       renderHome.call(this, parent, s);
@@ -627,7 +636,7 @@
       s.loading = true;
       s.error = null;
       s.findingSites = false;
-      this.renderFocusIntent = 'detail-back';
+      s.focusKey = 'detail-play';
       this.render(true);
       this.provider.detail(card, false, rawId).then(
         function (d) {
@@ -636,9 +645,8 @@
           s.card = self.hub.card(d.contentId);
           s.loading = false;
           s.season = d.seasons.indexOf(s.season) >= 0 ? s.season : d.seasons[0];
-          var stillAtEntry = self.hasFocus('detail-back');
           self.render(true);
-          if (stillAtEntry) self.focus('detail-play');
+          self.focus('detail-play');
         },
         function (e) {
           self.failure(e, s, token);

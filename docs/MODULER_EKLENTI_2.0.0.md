@@ -7,7 +7,7 @@
 - P002 2.0.0: Puhutv katalog/arama/detay ve bölüm bilgisi.
 - R002 1.0.5: Puhutv medya çözümlemesi.
 
-Paket kaynakları `kaynak/saglayicilar/p002/` ve `kaynak/cozumleyiciler/r002/` altındadır. WGT içinde site veya çözümleyici paketi yoktur.
+Paket kaynakları `arsiv/kaynak/saglayicilar/p002/` ve `arsiv/kaynak/cozumleyiciler/r002/` altındadır. WGT içinde site veya çözümleyici paketi yoktur.
 
 ## Paket API v2
 

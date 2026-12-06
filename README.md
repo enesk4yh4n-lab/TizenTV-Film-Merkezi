@@ -29,7 +29,7 @@ Mevcut **WGT 2.0.3** üzerinden güncelleyebilirsiniz. [Ayrıntılı sürüm not
 
 ## Kurulum
 
-[Releases](https://github.com/enesk4yh4n-lab/TizenTV-Film-Merkezi/releases) bölümündeki güncel **public WGT** dosyasını Apps2Samsung ile kurabilirsiniz. Kullanım sırasında bilgisayar veya yerel sunucu gerekmez.
+Güncel paket: **[Film Merkezi TV 2.0.3 public WGT](Film-Merkezi-TV-2.0.3-public.wgt)**. Apps2Samsung ile kurabilirsiniz. [Release dosyaları](https://github.com/enesk4yh4n-lab/TizenTV-Film-Merkezi/releases/latest) ve [SHA-256 özeti](SHA256SUMS.txt). Kullanım sırasında bilgisayar veya yerel sunucu gerekmez.
 
 - [Ekran görüntülü TV’ye kurulum kılavuzu](docs/KURULUM.md)
 - [Ekran görüntülü depo ve eklenti kurulum kılavuzu](docs/DEPO_EKLEME.md)
@@ -40,9 +40,8 @@ Mevcut **WGT 2.0.3** üzerinden güncelleyebilirsiniz. [Ayrıntılı sürüm not
 
 **Güncelleme Merkezi → Depolar → GitHub’da depo ara** açıldığında uyumlu depolar listelenir. Depo adı veya GitHub kullanıcı adıyla ayrıca arayabilirsiniz. Seçtiğiniz depo doğrulandıktan sonra **Ekle** deyin. Doğrudan HTTPS adresi ekleme de kullanılabilir.
 
-WGT 2.0.3 için depo dosyasının adı [filmmerkezi-repository.json](filmmerkezi-repository.json). Daha eski bir depo adresine kayıtlıysanız [depo kılavuzundaki geçiş adımını](docs/DEPO_EKLEME.md#3-aramayla-bulamazsanız-adres-kullanın) izleyin.
+Bu ana depo uygulama ve çekirdek güncellemelerini sunar; eklenti deposu olarak eklenmez. Eklentiler için [Film-Merkezi-Eklentiler](https://github.com/enesk4yh4n-lab/Film-Merkezi-Eklentiler) deposunu veya seçtiğiniz başka bir uyumlu depoyu ekleyebilirsiniz.
 
-<!-- film-merkezi-repository: filmmerkezi-repository.json -->
 
 Uygulamadaki GitHub depo aramasında **Film-Merkezi** aratarak bulunan depoları ekleyebilirsiniz.
 

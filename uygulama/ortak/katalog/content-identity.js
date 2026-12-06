@@ -167,7 +167,7 @@
       var prior = s;
       f = fold(s);
       var patterns = [
-        /(?:\s+|\s*[-–—|:]\s*)(?:full\s+hd|full|hd|1080p|720p|2160p|4k|3d|izle)\s*$/,
+        /(?:\s+|\s*[-–—|:]\s*)(?:full\s+hd|full|hd|1080p|720p|2160p|4k|izle)\s*$/,
         /\s+(?:(?:turkce|ingilizce)\s+)?(?:dublaj(?:li)?|altyazi(?:li)?)(?:\s*&\s*(?:dublaj|altyazili))?\s*$/,
         /\s+turkce\s*$/,
         new RegExp(
@@ -221,26 +221,6 @@
     }
     return result;
   }
-  // Use the leaf only when the heading independently contains the same numbered work.
-  function pageTitleAlias(page, title) {
-    var path = String(page || '').split(/[?#]/)[0].replace(/\/+$/, ''),
-      leaf = path.slice(path.lastIndexOf('/') + 1).replace(/\.html?s?$/i, '');
-    try { leaf = decodeURIComponent(leaf); } catch (ignore) { return ''; }
-    var key = normalized(leaf).replace(/([a-z])([1-9])\b/g, '$1 $2')
-      .replace(/ (?:izle|hdizle)(?: (?:hd|tr))?$/, ''),
-      heading = normalized(title).replace(/^the /, ''),
-      suffix = heading.slice(key.length + 1);
-    if (!/^[a-z][a-z ]+ [1-9](?: |$)/.test(key) || key.length < 8 || heading === key) return '';
-    if (heading.indexOf(key + ' ') === 0) {
-      if (suffix === 'bolum 1' && / [1-9] .+/.test(key)) return key;
-      if (!numbers(suffix) && / [1-9] .+/.test(key) && suffix.split(' ').length >= 2 &&
-          suffix.split(' ').some(function (word) { return word.length >= 4 && (' ' + key + ' ').indexOf(' ' + word + ' ') >= 0; })) return key;
-    }
-    // A bilingual heading can prefix the local work with a franchise label and a colon.
-    var colon = title.indexOf(':');
-    if (colon > 0 && normalized(title.slice(colon + 1)) === key && !numbers(normalized(title.slice(0, colon)))) return key;
-    return '';
-  }
   function buildAnalysis(card) {
     card = card || {};
     var e = evidence(card),
@@ -251,12 +231,6 @@
       names = [],
       seen = {},
       original = clean(e.originalTitle || card.originalTitle);
-    // An explicit year in the work heading is a hint, never verified metadata.
-    var headingYear = /\s+\(?((?:19|20)\d{2})\)?$/.exec(s.title);
-    if (!y && headingYear && year(headingYear[1])) {
-      y = year(headingYear[1]);
-      s = stripTitle(s.title, y, e.categories || card.identityCategories);
-    }
     if (['movie', 'series', 'episode', 'collection'].indexOf(type) < 0) type = 'movie';
     function add(value, kind, strong) {
       var title = stripTitle(value, y, e.categories || card.identityCategories).title,
@@ -284,26 +258,11 @@
       if (brandless !== v.title) add(brandless, 'brand', false);
       // A checked primary title may differ only by its English article.
       // Keep sequel numbers/subtitles intact; never change the displayed title.
-      if (v.kind === 'original' || original && normalized(original) === v.key || e.detailChecked && e.typeVerified) {
+      if (e.detailChecked && e.typeVerified) {
         var articleless = v.title.replace(/^(?:the|an|a)\s+/i, '');
         if (articleless !== v.title) add(articleless, 'article', false);
       }
-      // Some catalogs number the first film, or number an already named sequel.
-      // These weak aliases require a matching year in decision(); they do not
-      // replace the source title or turn a sequel into its franchise name.
-      var numbered = /^(.*?)(?:\s+)([1-9]|[12]\d)(?:\s*:\s*|\s+)(.+)$/.exec(v.title),
-        first = /^(.*?)\s+1$/.exec(v.title);
-      if (first && normalized(first[1]).length >= 4) add(first[1], 'ordinal', false);
-      if (numbered && normalized(numbered[1]).length >= 4 && normalized(numbered[3]).split(' ').length >= 1)
-        add(numbered[1] + ' ' + numbered[3], 'ordinal', false);
     });
-    if (type === 'movie') {
-      var pageName = pageTitleAlias(card.pageUrl, s.title);
-      if (pageName) add(pageName, 'page-title', false);
-      var numberedSubtitle = /^(.+?\s+[1-9]\d?)\s*:\s*(.+)$/.exec(s.title);
-      if (numberedSubtitle && !numbers(normalized(numberedSubtitle[2])))
-        add(numberedSubtitle[1], 'numbered-subtitle', false);
-    }
     return {
       rawTitle: raw,
       title: s.title,
@@ -344,14 +303,6 @@
     if (a.type !== 'episode' && a.type !== 'collection')
       a.names.forEach(function (n) {
         out.push('name|' + n.key);
-      });
-    var original = normalized(a.evidence.originalTitle || card.originalTitle || '');
-    if (original && a.type !== 'episode' && a.type !== 'collection')
-      a.names.forEach(function (n) {
-        if (n.kind !== 'numbered-subtitle' && n.kind !== 'page-title' && n.key !== original) {
-          out.push('name|' + n.key + ' ' + original);
-          out.push('name|' + original + ' ' + n.key);
-        }
       });
     return out;
   }
@@ -446,30 +397,8 @@
     return out;
   }
   function numbers(value) { return (value.match(/\b(?:\d+|ii|iii|iv|vi|vii|viii|ix)\b/g) || []).join('|'); }
-  function compoundTitle(a, b, other) {
-    var original = normalized(b.evidence.originalTitle || other.originalTitle || '');
-    if (!original) return false;
-    return b.names.some(function (n) {
-      if (n.key === original || n.kind === 'numbered-subtitle' || n.kind === 'page-title') return false;
-      return a.names.some(function (whole) {
-        return whole.key === n.key + ' ' + original || whole.key === original + ' ' + n.key;
-      });
-    });
-  }
-  function matchesPageName(n, otherName, facts, peer, peerCard) {
-    if (n.kind !== 'page-title' || !otherName.strong || n.key !== otherName.key) return false;
-    var colon = facts.title.indexOf(':');
-    if (colon < 0 || normalized(facts.title.slice(colon + 1)) !== n.key) return true;
-    // A prefixed local title needs independent support for the prefix, too.
-    var original = normalized(peer.evidence.originalTitle || peerCard.originalTitle || '');
-    return !!facts.year && facts.year === peer.year && !!original &&
-      original.replace(/ [0-9]+$/, '') === normalized(facts.title.slice(0, colon));
-  }
-  function spellingCandidate(n) {
-    return n.kind !== 'ordinal' && n.kind !== 'page-title' && n.kind !== 'numbered-subtitle';
-  }
   function decision(left, right) {
-    var a = analyze(left), b = analyze(right), ar = reference(left), br = reference(right), shared = false, fuzzy = false, ordinal = false, pageMatch = false, numberedMatch = false;
+    var a = analyze(left), b = analyze(right), ar = reference(left), br = reference(right), shared = false, fuzzy = false;
     function result(state, reason) { return { state: state, reason: reason, policy: policy }; }
     if (a.type === 'episode' || b.type === 'episode' || a.type === 'collection' || b.type === 'collection') return result('different', 'scope');
     if (a.evidence.imdbConflict || b.evidence.imdbConflict) return result('uncertain', 'page-imdb-conflict');
@@ -482,37 +411,19 @@
     if (policy === 'strict') return result('uncertain', 'identity-required');
     if (a.type !== b.type) return result(a.typeVerified && b.typeVerified ? 'different' : 'uncertain', 'type');
     if (a.yearVerified && b.yearVerified && a.year !== b.year) return result('different', 'year');
-    if ((!a.year || !b.year || a.year === b.year) &&
-        (compoundTitle(a, b, right) || compoundTitle(b, a, left)))
-      return result('same', 'bilingual-title');
     var shortTitle = a.names[0] && b.names[0] &&
       (a.names[0].key.indexOf(' ') < 0 || b.names[0].key.indexOf(' ') < 0), extra = false;
     if (shortTitle && a.type === 'movie') {
       var ao = normalized(a.evidence.originalTitle || left.originalTitle || ''),
         bo = normalized(b.evidence.originalTitle || right.originalTitle || '');
       extra = !!ao && ao === bo && ao !== a.names[0].key && bo !== b.names[0].key;
-      if (!(a.year && b.year && a.year === b.year) &&
-          !(extra && a.typeVerified && b.typeVerified))
+      if (!(extra && a.yearVerified && b.yearVerified && a.year === b.year && a.typeVerified && b.typeVerified))
         return result('uncertain', 'short-title-needs-evidence');
     }
     a.names.forEach(function (x) { b.names.forEach(function (y) {
       if (x.key === y.key && x.strong && y.strong) shared = true;
-      if (x.key === y.key && (x.kind === 'ordinal' || y.kind === 'ordinal')) ordinal = true;
-      if (matchesPageName(x, y, a, b, right) || matchesPageName(y, x, b, a, left)) pageMatch = true;
-      if (x.key === y.key && (x.kind === 'numbered-subtitle' && y.kind === 'title' || y.kind === 'numbered-subtitle' && x.kind === 'title')) numberedMatch = true;
-      if (spellingCandidate(x) && spellingCandidate(y) && titleMatch(x.key, y.key)) fuzzy = true;
+      if (titleMatch(x.key, y.key)) fuzzy = true;
     }); });
-    if (pageMatch && (!a.year || !b.year || a.year === b.year)) return result('same', 'numbered-title-on-page');
-    if (numberedMatch && a.year && a.year === b.year) return result('same', 'numbered-subtitle-year');
-    if (!shared && !fuzzy && a.names.some(function (x) {
-      return x.kind === 'numbered-subtitle' && b.names.some(function (y) { return y.kind === x.kind && y.key === x.key; });
-    })) return result('different', 'conflicting-subtitles');
-    if (ordinal && a.year && b.year && a.year === b.year &&
-        !(numbers(a.names[0].key) && numbers(b.names[0].key) && numbers(a.names[0].key) !== numbers(b.names[0].key)))
-      return result('same', 'ordinal-title-year');
-    if (shared && a.year && b.year && a.year === b.year &&
-        a.names.some(function (n) { return n.strong && n.key.length >= 2; }))
-      return result('same', 'name-year-compatible');
     if (shared && a.yearVerified && b.yearVerified && a.year === b.year && a.typeVerified && b.typeVerified) return result('same', 'name-year-type');
     if (policy === 'smart' && (shared || fuzzy)) {
       if (a.year && b.year && a.year !== b.year) return result('uncertain', 'unverified-year-conflict');
@@ -546,7 +457,7 @@
     if (exact) return !otherId;
     (variants || []).forEach(function (v) {
       var d = decision(card, v);
-      if (d.state === 'different' || d.reason === 'unverified-year-conflict') conflict = true;
+      if (d.state === 'different') conflict = true;
       if (d.state === 'same') same = true;
     });
     return !conflict && same;
@@ -568,9 +479,7 @@
       for (var j = i + 1; j < matching.length; j++) {
         var bad = matching[i].variants.some(function (a) {
           return matching[j].variants.some(function (b) {
-            var af = analyze(a), bf = analyze(b);
-            return decision(a, b).state === 'different' ||
-              (!analyze(card).year && af.year && bf.year && af.year !== bf.year);
+            return decision(a, b).state === 'different';
           });
         });
         if (bad) return [];
@@ -590,19 +499,8 @@
       type = '',
       types = {},
       years = {},
-      listedYears = {},
-      titles = Object.create(null),
       id = '',
       original = '';
-    facts.forEach(function (a, index) {
-      if (a.year) listedYears[a.year] = true;
-      var provider = variants[index].providerId, key = a.type + '|' + normalized(a.title);
-      if (!titles[key]) titles[key] = { providers: Object.create(null), count: 0 };
-      if (provider && !titles[key].providers[provider]) {
-        titles[key].providers[provider] = true;
-        titles[key].count++;
-      }
-    });
     facts.forEach(function (a) {
       if (a.typeVerified) types[a.type] = true;
       if (a.yearVerified && a.year) years[a.year] = true;
@@ -610,7 +508,6 @@
       var score =
         (a.yearVerified ? 8 : 0) +
         (a.typeVerified ? 4 : 0) +
-        Math.min(6, titles[a.type + '|' + normalized(a.title)].count - 1) +
         (/[çğıöşüİ]/i.test(a.title) ? 2 : 0) -
         a.removed.length * 0.01;
       if (!best || score > best.score) best = { a: a, score: score };
@@ -637,8 +534,7 @@
       title: best ? best.a.title : '',
       originalTitle: original,
       type: type || 'movie',
-      year: Object.keys(years).length === 1 ? Number(Object.keys(years)[0]) :
-        Object.keys(listedYears).length === 1 ? Number(Object.keys(listedYears)[0]) : null,
+      year: Object.keys(years).length === 1 ? Number(Object.keys(years)[0]) : best && best.a.year,
       imdbId: id,
       identityState: conflict ? 'pending' : 'ready',
       identityVersion: 4
@@ -974,7 +870,7 @@
     return result;
   }
   root.ContentIdentity = {
-    version: 7,
+    version: 5,
     referenceMatch: referenceMatch,
     reference: reference,
     bindReference: bindReference,

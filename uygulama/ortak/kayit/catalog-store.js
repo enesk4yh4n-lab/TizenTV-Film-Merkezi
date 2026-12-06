@@ -21,13 +21,9 @@
     var value = {};
     [
       'contentId',
-      'providerId',
       'type',
       'pageUrl',
       'title',
-      'rawTitle',
-      'rawType',
-      'rawYear',
       'originalTitle',
       'titleAliases',
       'releaseDate',
@@ -36,11 +32,6 @@
       'year',
       'imdb',
       'imdbId',
-      'yearHint',
-      'identityEvidence',
-      'identityCategories',
-      'metadataRef',
-      'catalogSection',
       'language',
       'languageReference',
       'episode',
@@ -346,79 +337,11 @@
       i++;
     return detail.episodes[i] || null;
   };
-  // Dictionary encoding keeps every JSON field while sharing repeated card keys and text.
-  function packPage(value) {
-    var strings = [], ids = Object.create(null);
-    function collect(item) {
-      if (typeof item === 'string') { ids[item] = true; return; }
-      if (!item || typeof item !== 'object') return;
-      if (Array.isArray(item)) item.forEach(collect);
-      else Object.keys(item).forEach(function (key) { ids[key] = true; collect(item[key]); });
-    }
-    collect(value);
-    strings = Object.keys(ids).sort();
-    strings.forEach(function (text, index) { ids[text] = index; });
-    function stringId(text) { return ids[text]; }
-    function encode(item) {
-      if (typeof item === 'string') return stringId(item);
-      if (typeof item === 'number') return [2, item];
-      if (item === null || typeof item === 'boolean') return item;
-      var result;
-      if (Array.isArray(item)) return [0].concat(item.map(encode));
-      result = [1];
-      Object.keys(item).forEach(function (key) { result.push(stringId(key), encode(item[key])); });
-      return result;
-    }
-    var tree = encode(value);
-    var previous = '';
-    strings = strings.map(function (text) {
-      var common = 0;
-      while (common < text.length && common < previous.length && text.charAt(common) === previous.charAt(common)) common++;
-      var encoded = common > 6 ? [common, text.slice(common)] : text;
-      previous = text;
-      return encoded;
-    });
-    return { strings: strings, tree: tree };
-  }
-  function unpackPage(packed) {
-    if (!packed || !Array.isArray(packed.strings)) throw new Error('Invalid catalog page');
-    var previous = '', strings = packed.strings.map(function (item) {
-      var text = item;
-      if (Array.isArray(item) && item.length === 2 && typeof item[0] === 'number' && item[0] % 1 === 0 &&
-          item[0] >= 0 && item[0] <= previous.length && typeof item[1] === 'string')
-        text = previous.slice(0, item[0]) + item[1];
-      if (typeof text !== 'string' || text.length > 1000000) throw new Error('Invalid catalog text');
-      previous = text;
-      return text;
-    }), count = 0;
-    function text(index) {
-      if (typeof index !== 'number' || index % 1 || index < 0 || index >= strings.length) throw new Error('Invalid catalog text');
-      return strings[index];
-    }
-    function decode(item, depth) {
-      if (++count > 200000 || depth > 64) throw new Error('Catalog page too complex');
-      if (typeof item === 'number') return text(item);
-      if (item === null || typeof item === 'boolean') return item;
-      if (!Array.isArray(item)) throw new Error('Invalid catalog value');
-      if (item[0] === 0) return item.slice(1).map(function (v) { return decode(v, depth + 1); });
-      if (item[0] === 2 && item.length === 2 && typeof item[1] === 'number') return item[1];
-      if (item[0] !== 1 || item.length % 2 !== 1) throw new Error('Invalid catalog object');
-      var object = {}, i, key;
-      for (i = 1; i < item.length; i += 2) {
-        key = text(item[i]);
-        if (key === '__proto__' || key === 'constructor' || key === 'prototype') throw new Error('Invalid catalog key');
-        object[key] = decode(item[i + 1], depth + 1);
-      }
-      return object;
-    }
-    return decode(packed.tree, 0);
-  }
   function Cache(storage, clock) {
     this.storage = storage;
     this.now = clock || Date.now;
     this.limit = 1024 * 1024;
     this.failed = false;
-    this.epoch = 0;
     this.data = read(storage, CACHE, { version: 1, items: {} });
     this.sizes = Object.create(null);
     this.data.items =
@@ -429,7 +352,7 @@
       items = this.data.items;
     Object.keys(items).forEach(function (key) {
       var item = items[key];
-      if (!item || (!item.value && !item.packed) || typeof item.at !== 'number') delete items[key];
+      if (!item || !item.value || typeof item.at !== 'number') delete items[key];
     });
     this.trim();
     if (storage && storage.registerCache)
@@ -440,7 +363,6 @@
             return {
               id: id,
               at: item.used || item.at,
-              priority: item.packed ? 1 : 0,
               bytes: self.entryBytes(id) + 2
             };
           });
@@ -450,7 +372,7 @@
           delete self.sizes[id];
         },
         serialize: function () {
-          return self.serialize();
+          return JSON.stringify(self.data);
         }
       });
   }
@@ -458,8 +380,7 @@
     var item = this.data.items[key], saved = this.sizes[key];
     if (!saved || saved.item !== item || saved.used !== item.used) {
       saved = { item: item, used: item.used,
-        text: JSON.stringify(item) };
-      saved.bytes = (JSON.stringify(key).length + 1 + saved.text.length) * 2;
+        bytes: (JSON.stringify(key).length + 1 + JSON.stringify(item).length) * 2 };
       this.sizes[key] = saved;
     }
     return saved.bytes;
@@ -467,8 +388,7 @@
   Cache.prototype.trim = function () {
     var self = this,
       keys = Object.keys(this.data.items).sort(function (a, b) {
-        return Number(!!self.data.items[a].packed) - Number(!!self.data.items[b].packed) ||
-          self.data.items[a].used - self.data.items[b].used;
+        return self.data.items[a].used - self.data.items[b].used;
       });
     var bytes = JSON.stringify({ version: 1, items: {} }).length * 2;
     keys.forEach(function (key, index) { bytes += self.entryBytes(key) + (index ? 2 : 0); });
@@ -479,56 +399,15 @@
       delete this.sizes[key];
     }
   };
-  Cache.prototype.serialize = function () {
-    var self = this;
-    return '{"version":1,"items":{' + Object.keys(this.data.items).map(function (key) {
-      self.entryBytes(key);
-      return JSON.stringify(key) + ':' + self.sizes[key].text;
-    }).join(',') + '}}';
-  };
-  Cache.prototype.persist = function () {
-    try {
-      if (this.storage) this.storage.setItem(CACHE, this.serialize());
-      this.failed = false;
-    } catch (ignore) { this.failed = true; }
-  };
-  Cache.prototype.get = function (key, ttl) {
-    var item = this.entry(key);
-    if (!item || !item.at) return null;
-    try {
-      if (!item.packed) item.used = this.now();
-      return { value: item.packed ? unpackPage(item.packed) : copy(item.value), at: item.at,
-        stale: this.now() - item.at >= (typeof ttl === 'number' ? ttl : 600000) };
-    } catch (ignore) { return null; }
-  };
-  Cache.prototype.entry = function (key) {
-    return own(this.data.items, key) && this.data.items[key];
-  };
-  Cache.prototype.isFresh = function (key, ttl) {
-    var entry = this.entry(key), age = entry && this.now() - entry.at;
-    return !!entry && age >= 0 && age < ttl;
-  };
-  Cache.prototype.retainPages = function (keys) {
-    var self = this, keep = Object.create(null), changed = false;
-    keys.forEach(function (key) { keep[key] = true; });
-    Object.keys(this.data.items).forEach(function (key) {
-      if (self.data.items[key].packed && !keep[key]) {
-        delete self.data.items[key]; delete self.sizes[key]; changed = true;
-      }
-    });
-    if (changed) this.persist();
-  };
-  Cache.prototype.putPage = function (key, value) {
-    var now = this.now(), packed = packPage(value);
-    var entry = { at: now, used: now, packed: packed };
-    if ((JSON.stringify(key).length + JSON.stringify(entry).length + 32) * 2 > this.limit) return false;
-    this.data.items[key] = entry;
-    this.trim();
-    this.persist();
-    return !this.failed && this.data.items[key] === entry;
-  };
-  Cache.prototype.putPrepared = function (key, value) {
-    return this.putPage(key, value);
+  Cache.prototype.get = function (key) {
+    var item = own(this.data.items, key) && this.data.items[key];
+    if (!item || !item.value || !item.at) return null;
+    item.used = this.now();
+    return {
+      value: copy(item.value),
+      at: item.at,
+      stale: this.now() - item.at >= 600000
+    };
   };
   Cache.prototype.put = function (key, value) {
     this.data.items[key] = {
@@ -537,10 +416,14 @@
       value: copy(value)
     };
     this.trim();
-    this.persist();
+    try {
+      if (this.storage) this.storage.setItem(CACHE, JSON.stringify(this.data));
+      this.failed = false;
+    } catch (ignore) {
+      this.failed = true;
+    }
   };
   Cache.prototype.clear = function () {
-    this.epoch++;
     this.data.items = {};
     this.sizes = Object.create(null);
     try {

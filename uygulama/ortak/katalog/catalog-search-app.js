@@ -138,14 +138,12 @@
         mode = this.catalogOrderMode(s),
         revision = this.hub ? this.hub.revision : 0,
         query = typeof s.query === 'string' ? s.query : JSON.stringify(s.query || {}),
-        safety = root.ContentSafety && root.ContentSafety.revision(),
         cache = s.orderedGrid;
       if (cache && cache.items === items && cache.length === items.length &&
-          cache.revision === revision && cache.safety === safety && cache.catalogRevision === s.catalogRevision &&
+          cache.revision === revision && cache.catalogRevision === s.catalogRevision &&
           cache.mode === mode && cache.query === query && cache.tab === s.tab && cache.localType === s.localType && cache.type === s.type && cache.section === s.section)
         return cache.value;
       var source = items;
-      if (root.ContentSafety) items = root.ContentSafety.filter(items);
       if(s.kind==='list'&&root.CatalogSections){var library=this.hub;items=items.filter(function(c){return root.CatalogSections.matches(c,s.section||'general',library);});}
       if (s.kind === 'list' && !root.CatalogSections.special(s.section) && s.type)
         items = items.filter(function (c) { return c.type === s.type && c.identityState !== 'pending'; });
@@ -165,7 +163,7 @@
         value = value.filter(function (card) { return card.contentId === selectedId; }).concat(
           value.filter(function (card) { return card.contentId !== selectedId; }));
       }
-      s.orderedGrid = { items: source, length: source.length, revision: revision, safety:root.ContentSafety && root.ContentSafety.revision(),
+      s.orderedGrid = { items: source, length: source.length, revision: revision,
         catalogRevision: s.catalogRevision, mode: mode, query: query, tab: s.tab, localType:s.localType, type:s.type, section:s.section, value: value };
       return value;
     };
@@ -247,13 +245,9 @@
         key = active && active.getAttribute('data-focus'),
         card = active && active.catalogCard,
         oldIndex = active && Number(active.getAttribute('data-card-index')),
-        railIndex = active && active.getAttribute('data-rail'),
-        sameScreen = this.lastRenderedScreen === s,
-        outsideShell = active && active !== document.body && !document.getElementById('shell').contains(active);
-      this.lastRenderedScreen = s;
-      if (this.refreshUnifiedScreen) this.refreshUnifiedScreen();
+        railIndex = active && active.getAttribute('data-rail');
       this.orderRenderFocus =
-        restore && sameScreen && card && !intent
+        restore && card && !intent
           ? {
               id: card.contentId,
               railTitle:
@@ -288,19 +282,11 @@
       }
       render.call(this, restore);
       s = this.screen;
-      if (enabled(s)) this.drawOrder();
-      if (s && (restore || intent) && !this.panel && !this.editing && !outsideShell) {
-        var target = intent || (sameScreen && (this.orderRenderFocus ? s.focusKey : key)) || s.focusKey;
-        var tab = document.querySelector('.catalog-nav .active');
-        if (!this.focus(target, false) && !this.focus(s.focusKey, false) && !this.focus(tab, false))
-          this.focus('search-activate', false);
-        var focused = document.activeElement;
-        if (focused && focused.getAttribute('data-focus')) s.focusKey = focused.getAttribute('data-focus');
+      if (!s || !enabled(s) || this.suspended) {
+        this.orderRenderFocus = null;
+        return;
       }
-      this.orderRenderFocus = null;
-    };
-    P.drawOrder = function () {
-      var s = this.screen, self = this,
+      var self = this,
         parent = document.getElementById('catalog-content'),
         heading = parent.querySelector('.catalog-list-heading'),
         button = document.createElement('button'),
@@ -326,6 +312,14 @@
       };
       heading.appendChild(button);
       if(root.CatalogToolbar)root.CatalogToolbar.draw(this,parent,heading,button);
+      if (restore && !this.panel && !this.editing) {
+        if (intent) {
+          s.focusKey = intent;
+          this.focus(intent, false);
+        } else if (key === focusKey) this.focus(focusKey, false);
+        else if (this.orderRenderFocus) this.focus(s.focusKey, false);
+      }
+      this.orderRenderFocus = null;
     };
     P.renderPanel = function (key) {
       if(root.CatalogToolbar&&root.CatalogToolbar.panel(this))return;

@@ -279,29 +279,3 @@
 .recommendation-actions button {
   margin: 0 12px;
 }
-.catalog-art .poster-fallback,
-.detail-art .poster-fallback,
-.hero-art .poster-fallback {
-  display: flex;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-.catalog-art .poster-fallback > img,
-.detail-art .poster-fallback > img,
-.hero-art .poster-fallback > img {
-  position: static;
-  width: 62%;
-  max-width: 144px;
-  height: auto;
-  max-height: 70%;
-  object-fit: contain;
-  opacity: 1;
-}
-[data-poster-ready="true"] > .poster-fallback {
-  visibility: hidden;
-}

@@ -54,14 +54,6 @@
         if (d && d.version === 1 && Array.isArray(d.entries)) this.data = d;
       }
     } catch (ignore) {}
-    if (root.FilmDeviceProfile && root.FilmDeviceProfile.version === '7.0' &&
-        this.data.devicePolicy !== 't7-aac-lc-1') {
-      this.data.entries = this.data.entries.filter(function (entry) {
-        return entry && entry.kind === 'success';
-      });
-      this.data.devicePolicy = 't7-aac-lc-1';
-      this.flush();
-    }
     this.trim();
   }
   Store.prototype.trim = function () {

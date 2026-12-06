@@ -308,8 +308,7 @@
                   errors.push({ site: site.id, message: 'Güncel katalog alınamadı' });
                   return;
                 }
-                var candidates = root.ContentSafety ? root.ContentSafety.filter(result.cards) : result.cards;
-                candidates.forEach(function (raw) {
+                result.cards.forEach(function (raw) {
                   if (
                     !raw ||
                     raw.type !== 'movie' ||
