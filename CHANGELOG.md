@@ -1,3 +1,12 @@
+## Çekirdek 2.1.23 · 6 Aralık 2026
+
+- Tizen 7’de uygun video kaynaklarına Samsung AVPlay önceliği verildi. Özel yükleyici gereken kaynaklar HTML5 yolunda kalır.
+- AAC ses uyumu, ayrı ses listeleri ve oynatma başlangıcındaki hatalar düzeltildi.
+- Video zamanındaki sıçramalarda ses bekleme kontrolünün erken hata vermesi giderildi.
+- Tizen 3–6 oynatma profilleri korundu; ilgili emülatör kontrolleri yapıldı.
+
+Mevcut **WGT 2.0.3** ile yüklenebilir. Eklenti düzeltmeleri için [eklenti sürüm notlarına](https://github.com/enesk4yh4n-lab/Film-Merkezi-Eklentiler/blob/main/CHANGELOG.md) bakın. Yeni fiziksel TV sesi/senkronu kabulü yapılmadı.
+
 ## Çekirdek 2.1.22 · 4 Aralık 2026
 
 - Aynı filmin kaynakları daha sık tek kartta toplanır. Arama sırasında eski, eksik kartların listede kalması düzeltildi.

@@ -8,12 +8,13 @@
 
   function supported(source) {
     return !!(Audio && source && source.type === 'hls' && source.packageKey &&
-      !source.loaderId && source.hlsWebAudio === true &&
+      !source.browserSplitAudio && source.hlsWebAudio !== false &&
       device.version === '7.0');
   }
 
-  function Session(hls, events, video, onError) {
+  function Session(hls, events, video, onError, options) {
     var context = new Audio(), original = hls.trigger, queue = [], nodes = [], backlog = [];
+    var automatic = !!(options && options.automatic), audioEnabled = !automatic;
     var initialization, timer, anchor, next, noAudioFrom = null;
     var closed = false, failed = false, decoding = false, waiting = true, wantsPlay = false;
     var pcmBytes = 0, compressedBytes = 0, decoded = 0, drift = null;
@@ -97,7 +98,9 @@
       var track = event.frag && event.frag.elementaryStreams && event.frag.elementaryStreams.audio;
       if (!initialization || !track || box !== 'moof' ||
           !isFinite(track.startPTS) || !isFinite(track.endPTS) ||
-          track.endPTS <= track.startPTS || track.endPTS - track.startPTS > 12) {
+          // Nominal 12-second TS segments can include an extra AAC frame.
+          // Keep the PCM/compressed byte caps; allow bounded encoder rounding.
+          track.endPTS <= track.startPTS || track.endPTS - track.startPTS > 13) {
         fail(Error('AAC parçasının zaman bilgisi okunamadı.'));
         return;
       }
@@ -116,7 +119,7 @@
       decode();
     }
     function tick() {
-      if (closed || failed || !wantsPlay || waiting || video.paused || video.seeking || context.state !== 'running') return;
+      if (closed || failed || !audioEnabled || !wantsPlay || waiting || video.paused || video.seeking || context.state !== 'running') return;
       var time = video.currentTime, clock = context.currentTime;
       prune(time);
       nodes = nodes.filter(function (entry) {
@@ -152,21 +155,40 @@
         nodes.push({node:node,end:Math.max(when,clock)+span});
       }
       if (nodes.length) noAudioFrom = null;
-      else if (noAudioFrom === null) noAudioFrom = time;
-      else if (time - noAudioFrom > 8) fail(Error('AAC sesi oynatma zamanına yetişemedi.'));
+      // Media timestamps can jump across a buffered hole while an AAC decode is
+      // still completing. Its wait budget must measure elapsed real time.
+      else if (noAudioFrom === null) noAudioFrom = Date.now();
+      else if (Date.now() - noAudioFrom > 8000) fail(Error('AAC sesi oynatma zamanına yetişemedi.'));
+    }
+
+    function startClock() {
+      if (!audioEnabled || !wantsPlay || closed || failed) return;
+      if (!timer) timer = setInterval(function () {
+        try { tick(); } catch (error) { fail(error); }
+      },75);
+      if (context.state !== 'running') context.resume().catch(fail);
     }
 
     hls.trigger = function (name, data) {
-      if (name === events.BUFFER_CODECS && data.audio) {
+      if (name === events.BUFFER_CODECS && data.audio && automatic) {
+        var track = data.audio, channels = track.metadata && track.metadata.channelCount;
+        audioEnabled = /^mp4a\.40\.2$/i.test(track.codec || track.levelCodec || '') &&
+          (!channels || channels <= 2);
+        if (audioEnabled) startClock();
+      }
+      if (audioEnabled && name === events.BUFFER_CODECS && data.audio) {
+        // Alternate-audio playlists normally require two MSE SourceBuffers.
+        // AAC is owned by this session, so only the video buffer is expected.
+        if (hls.bufferController) hls.bufferController.bufferCodecEventsTotal = 1;
         var videoTracks = {};
         Object.keys(data).forEach(function (key) { if (key !== 'audio') videoTracks[key]=data[key]; });
         return original.call(this,name,videoTracks);
       }
-      if (name === events.BUFFER_APPENDING && data.type === 'audio') {
+      if (audioEnabled && name === events.BUFFER_APPENDING && data.type === 'audio') {
         enqueue(data);
         return true;
       }
-      if (name === events.FRAG_PARSED && data.frag.elementaryStreams.video) {
+      if (audioEnabled && name === events.FRAG_PARSED) {
         delete data.frag.elementaryStreams.audio;
         if (data.part && data.part.elementaryStreams) delete data.part.elementaryStreams.audio;
       }
@@ -175,17 +197,14 @@
 
     this.play = function () {
       wantsPlay = true;
-      if (!timer) timer = setInterval(function () {
-        try { tick(); } catch (error) { fail(error); }
-      },75);
-      if (context.state !== 'running') context.resume().catch(fail);
+      startClock();
     };
     this.pause = function () { wantsPlay = false; noAudioFrom = null; clearClock(); };
     this.wait = function () { waiting = true; noAudioFrom = null; clearClock(); };
     this.playing = function () { waiting = false; };
     this.seek = function () { noAudioFrom = null; clearClock(); };
     this.status = function () {
-      return {audioActiveNodes:nodes.length, audioDriftMs:nodes.length ? Math.round(drift*1000) : null,
+      return {audioWorkaround:audioEnabled, audioActiveNodes:nodes.length, audioDriftMs:nodes.length ? Math.round(drift*1000) : null,
         audioDecoded:decoded, audioBufferBytes:pcmBytes};
     };
     this.close = function () {

@@ -263,7 +263,7 @@
       if (webAudio)
         self.webAudio = new root.HlsWebAudio.Session(h, root.Hls.Events, v, function (error) {
           if (alive()) self.emit('error', { type:'media', fatal:true, message:error.message });
-        });
+        }, {automatic:source.hlsWebAudio !== true});
       function on(name, fn) {
         h.on(root.Hls.Events[name], function (eventName, data) {
           if (alive()) fn(data);

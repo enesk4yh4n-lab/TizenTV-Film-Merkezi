@@ -14,6 +14,10 @@
   hasHlsMse: function () {
    return !!(root.Hls && root.Hls.isSupported && root.Hls.isSupported());
   },
+  preferNativeHls: function (source) {
+   return device.version === '7.0' && !!source && source.type === 'hls' &&
+    source.hlsWebAudio !== true && !source.browserSplitAudio && !source.loaderId;
+  },
   audioContext: root.AudioContext || root.webkitAudioContext,
   hasWasmWorker: function () {
    return !!(root.Worker && root.WebAssembly && root.TextDecoder);
