@@ -1,3 +1,11 @@
+## Çekirdek 2.1.26 · 11 Aralık 2026
+
+- CANLI arama alanında klavye yalnız **OK** ile açılır; yön tuşuyla üzerine gelmek klavyeyi açmaz.
+- Klavyede Tamam veya Geri sonrası odak aramada kalır. Yukarı ile üst sekmelere, aşağı ile kanallara, sağ ile kategori seçeneklerine geçilebilir.
+- Gizli yazı alanının menü geçişlerini engellemesi düzeltildi.
+
+Mevcut **WGT 2.0.3** ile güncellenebilir. Eklenti ve WGT değişmedi. Tizen 3 emülatöründe ilgili kumanda/klavye akışı doğrulandı.
+
 ## Çekirdek 2.1.25 · 11 Aralık 2026
 
 - **CANLI** ekranı kanal satırları, yayın bilgisi ve küçük oynatma ekranıyla yenilendi.
