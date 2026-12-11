@@ -1,3 +1,11 @@
+## Çekirdek 2.1.24 · 11 Aralık 2026
+
+- **CANLI** bölümü eklendi. Destekleyen eklentilerin yayınları film ve dizilere karışmadan gösterilir.
+- Katalog güncellenirken kart ve afişlerin göz kırpması giderildi; yüklenen afişler ve kumanda odağı korunur.
+- Canlı yayınlarda eski izleme konumu, bitiş saati ve sarma kontrolleri gösterilmez.
+
+Mevcut **WGT 2.0.3** ile yüklenebilir. Önce çekirdeği, ardından canlı destekleyen eklentileri güncelleyin. Hazır site veya önceden seçili depo eklenmedi. Tizen 3 emülatöründe sınandı; yeni fiziksel TV sesi/senkronu kabulü yapılmadı.
+
 ## Çekirdek 2.1.23 · 6 Aralık 2026
 
 - Tizen 7’de uygun video kaynaklarına Samsung AVPlay önceliği verildi. Özel yükleyici gereken kaynaklar HTML5 yolunda kalır.

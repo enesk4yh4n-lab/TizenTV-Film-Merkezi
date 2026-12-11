@@ -4,9 +4,9 @@ Samsung Tizen TV’ler için ücretsiz ve açık kaynaklı bir **medya merkezi**
 
 **2.x yapısı:** Site ve çözümleyiciler kullanıcının seçtiği depolardan ayrı paketler olarak kurulur. WGT hazır site veya önceden seçili depo içermez.
 
-## Son güncelleme · Çekirdek 2.1.23
+## Son güncelleme · Çekirdek 2.1.24
 
-Tizen 7’de oynatma motoru seçimi ve AAC ses uyumu iyileştirildi. Video kaynaklarının başlangıcındaki hatalar düzeltildi.
+CANLI bölümü eklendi. Katalog yenilenirken afişlerin göz kırpması giderildi; kumanda odağı korunuyor.
 
 Mevcut **WGT 2.0.3** üzerinden güncelleyebilirsiniz. [Ayrıntılı sürüm notları](CHANGELOG.md).
 

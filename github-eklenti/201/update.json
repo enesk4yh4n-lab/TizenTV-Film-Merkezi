@@ -1,12 +1,31 @@
 {
   "schemaVersion": 1,
   "channel": "stable",
-  "revision": 141,
-  "updateVersion": "2.1.17",
+  "revision": 142,
+  "updateVersion": "2.1.24",
   "minAppVersion": "2.0.3",
-  "manifest": "versions/2.1.17/manifest.json",
-  "manifestSha256": "d30d39453a45cf8b5b3902c7bb5869db2d8ef2dbe1538be114a8b32a9114f423",
+  "requires": [
+    "unified-repository-v1",
+    "media-fragment-32-mib",
+    "managed-plugin-budgets-v1"
+  ],
+  "manifest": "versions/2.1.24/manifest.json",
+  "manifestSha256": "d35ba02f72f4cfa54ccb1695a3cdc97158d6824f307a1566027254599376ed07",
   "alternatives": [
+    {
+      "schemaVersion": 1,
+      "channel": "stable",
+      "revision": 141,
+      "updateVersion": "2.1.17",
+      "minAppVersion": "2.0.3",
+      "manifest": "versions/2.1.17/manifest.json",
+      "manifestSha256": "d30d39453a45cf8b5b3902c7bb5869db2d8ef2dbe1538be114a8b32a9114f423",
+      "requires": [
+        "unified-repository-v1",
+        "media-fragment-32-mib",
+        "managed-plugin-budgets-v1"
+      ]
+    },
     {
       "updateVersion": "2.1.18",
       "minAppVersion": "2.0.3",
@@ -73,10 +92,5 @@
       "manifest": "versions/2.1.23/manifest.json",
       "manifestSha256": "2b60c247853004d5261b221033bc37fd68b20e0a9f8525edaf53e925f2a0048b"
     }
-  ],
-  "requires": [
-    "unified-repository-v1",
-    "media-fragment-32-mib",
-    "managed-plugin-budgets-v1"
   ]
 }
