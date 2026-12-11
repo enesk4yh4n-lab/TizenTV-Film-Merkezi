@@ -1,3 +1,13 @@
+## Çekirdek 2.1.25 · 11 Aralık 2026
+
+- **CANLI** ekranı kanal satırları, yayın bilgisi ve küçük oynatma ekranıyla yenilendi.
+- **Ayarlar → IPTV** üzerinden M3U/M3U8 listesi ve isteğe bağlı XMLTV program rehberi eklenebilir. Kanal arama, kategori, kaynak, favoriler ve liste yenileme kullanılabilir.
+- Küçük oynatma ekranında kumanda odağının kaybolması ve Geri ile çıkılamaması düzeltildi. Tam ekrandan Geri önizlemeye döner; önizlemede Geri yayını kapatır.
+- Canlı yayınlarda film ilerlemesini kaydetme/çıkış penceresi kaldırıldı; film ve dizilerin çıkış seçenekleri korundu.
+- Liste yenileme başarısızsa önceki kanallar korunur. Yeni WGT/çekirdek isteyen eklentiler için uyumluluk açıklamaları geliştirildi.
+
+Mevcut **WGT 2.0.3** ile güncellenebilir; WGT değişmedi. Hazır IPTV listesi, site veya seçili depo eklenmedi. Tizen 3 emülatöründe örnek yayınlar ve kumanda akışı sınandı; fiziksel TV sesi/senkronu bu turda doğrulanmadı. [IPTV kullanım bilgisi](docs/IPTV.md).
+
 ## Çekirdek 2.1.24 · 11 Aralık 2026
 
 - **CANLI** bölümü eklendi. Destekleyen eklentilerin yayınları film ve dizilere karışmadan gösterilir.
