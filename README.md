@@ -49,6 +49,10 @@ Uygulamadaki GitHub depo aramasında **Film-Merkezi** aratarak bulunan depoları
 
 Tizen 3.0 hedeflenerek geliştirilmiştir. Uyumluluk TV modeline ve kaynağa bağlıdır. Genel amaçlı bir web tarayıcısı değildir; harici sitelerdeki değişiklikler çalışmasını etkileyebilir. Yetişkin içeriklerini göstermemeye yönelik filtreleme bulunur.
 
+## Beğendiysen Destek ol
+
+[![Beğendiysen Destek ol](https://img.shields.io/badge/%E2%98%95-Be%C4%9Fendiysen%20Destek%20ol-FFDD00?style=for-the-badge&labelColor=FFDD00&logoColor=000000)](https://www.buymeacoffee.com/enesk4yh4n)
+
 ## Lisans ve teşekkürler
 
 Proje [MIT lisanslıdır](uygulama/LICENSE). Üçüncü taraf bileşenler kendi lisanslarına tabidir; katkı sağlayan geliştiricilere ve Apps2Samsung ekibine teşekkür ederiz. [Lisanslar ve teşekkürler](uygulama/THIRD_PARTY_NOTICES.md).
