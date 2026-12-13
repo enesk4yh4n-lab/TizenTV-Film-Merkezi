@@ -1,10 +1,11 @@
 /* Navigation sections are independent of movie/series identity and playback. */
 (function (root) {
   'use strict';
-  var special = ['animation', 'drama-short'];
+  var special = ['live', 'animation', 'drama-short'];
   function text(value) { return String(value || '').replace(/İ/g,'i').replace(/I/g,'ı').toLowerCase().replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/[-_/]+/g,' ').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,''); }
   function own(card) {
     if (!card) return '';
+    if (card.isLive === true || card.catalogSection === 'live') return 'live';
     var labels = [].concat(card.genres || [], card.identityCategories || [], card.catalogCategories || []).filter(function (s) { return typeof s === 'string'; }).slice(0,64).map(text), section = special.indexOf(card.catalogSection) >= 0 ? card.catalogSection : '';
     if (section === 'animation' || labels.some(function (s) { return /^(?:animation|animasyon|anime|cartoon|cartoons|cizgi film|cizgi filmler|animasyon filmleri|anime dizileri)$/.test(s); })) return 'animation';
     if (section === 'drama-short' || card.type === 'series' && labels.some(function (s) { return /^(?:asya dizileri|kore dizileri|korean drama|k drama|asian drama|short drama|micro drama|mini drama|dikey dizi|kisa bolumlu diziler)$/.test(s); })) return 'drama-short';

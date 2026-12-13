@@ -91,6 +91,7 @@
               return {
                 id: id,
                 at: (row && (row.used || row.at)) || 0,
+                priority: row && row.packed ? 1 : 0,
                 bytes: sizeCache[id] || (sizeCache[id] = JSON.stringify(row).length * 2 + id.length * 2)
               };
             });
@@ -122,7 +123,7 @@
       });
     });
     candidates.sort(function (a, b) {
-      return a.item.at - b.item.at;
+      return (a.item.priority || 0) - (b.item.priority || 0) || a.item.at - b.item.at;
     });
     candidates.some(function (candidate) {
       if (!all && bytes <= self.limit) return true;

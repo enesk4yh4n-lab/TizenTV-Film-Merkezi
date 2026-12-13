@@ -8,8 +8,8 @@
   function sequence(paths, fn) { var p = Promise.resolve(); paths.forEach(function (path) { p = p.then(function () { guard.check(); return fn(path); }); }); return p; }
   function newer(a, b) { var x = a.split('.'), y = b.split('.'), i; for (i = 0; i < 3; i++) { if (+x[i] !== +y[i]) return +x[i] > +y[i]; } return false; }
   function compatibleSet(m) {
-    if (mode && mode !== 'normal' || !manager.state.active || m.version !== manager.baseline.version) return Promise.resolve(m);
-    /* A same-version WGT replacement can remove formerly bundled objects. Never mix sets. */
+    if (mode && mode !== 'normal' || !manager.state.active) return Promise.resolve(m);
+    /* A WGT replacement or missing object can invalidate any active set. Never mix sets. */
     var local = {};manager.baseline.files.forEach(function (f) { local[f.path] = f.sha256; });
     return manager.storage.list().then(function (names) {
       var missing = m.files.some(function (f) { return local[f.path] !== f.sha256 && names.indexOf('obj-' + f.sha256 + '.txt') < 0; });

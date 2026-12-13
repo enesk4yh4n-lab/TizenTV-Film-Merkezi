@@ -414,7 +414,6 @@
     var self = this, p = this.state.plugins[key], repo = this.state.repositories[p.repoId];
     if (!p.enabled || !p.active || !repo || !repo.enabled) return Promise.resolve();
     if (this.errors[repo.id]) { this.errors[key] = this.errors[repo.id]; return Promise.resolve(); }
-    var canRestore = !!p.previous;
     return this.readRecord(repo, p.active).then(function (text) {
       var m; try { m = S.manifest(text, self.core.config.appVersion); } catch (error) { self.errors[key] = error.message; return; }
       var requirement = S.compatibility(m, self.core.config, self.core.status().current);

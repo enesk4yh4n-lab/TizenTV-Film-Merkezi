@@ -1,4 +1,4 @@
-/* WGT adapter: update only the core before plugin/UI startup on incomplete setups. */
+/* WGT adapter: initial core install, then bounded compatibility checks before UI startup. */
 (function (root) {
   'use strict';
   function incomplete() {
@@ -9,7 +9,8 @@
     } catch (ignore) { return false; }
   }
   function run(manager, mode) {
-    if (mode || manager.blocked || !incomplete()) return Promise.resolve(false);
+    if (mode || manager.blocked) return Promise.resolve(false);
+    var initial=incomplete();
     var servicePath = 'ortak/arayuz/first-run-update.js';
     if (!manager.entries[servicePath]) return Promise.resolve(false);
     return new Promise(function (resolve, reject) {
@@ -37,8 +38,8 @@
         var data = state.detail, meter = document.getElementById('update-progress'), count = document.getElementById('update-progress-count');
         var requirement = state.phase === 'requirement';
         if (requirement) {
-          status.textContent = label('Daha yeni bir Film Merkezi kurulumu gerekiyor','Install a newer version of Film Merkezi');
-          detail.textContent = label('Mevcut sürümle kuruluma devam edebilirsiniz. Yeni paketi GitHub sayfamızda bulabilirsiniz.','You can continue setup with the installed version. Find the new package on our GitHub page.');
+          status.textContent = data&&data.version?label('Film Merkezi ','Film Merkezi ')+data.version+label(' veya üzeri gerekiyor',' or newer is required'):label('Daha yeni bir Film Merkezi kurulumu gerekiyor','Install a newer version of Film Merkezi');
+          detail.textContent = label('Kurulu WGT: ','Installed WGT: ')+manager.config.appVersion+label(' · Mevcut uyumlu çekirdek: ',' · Current compatible core: ')+manager.status().current+label('. Bu sürümle devam edebilirsiniz. Yeni WGT için kurulum kılavuzuna bakın.','. You can continue with this version. See the installation guide for the new WGT.');
         }
         var hint = document.getElementById('update-progress-hint'), waiting = state.phase === 'restart' || requirement;
         if (meter) meter.style.display = waiting ? 'none' : '';
@@ -58,16 +59,19 @@
         if (restarting && root.FilmCoreReleaseNotes) root.FilmCoreReleaseNotes.render(panel, state.detail, english).style.fontSize = '20px';
         var proceed = label('Mevcut sürümle devam et','Continue with installed version'), github = label('GitHub sayfamız','Our GitHub page');
         (restarting ? [label('Yeniden başlat','Restart'),github] : requirement ? [proceed,github] : [label('Tekrar dene','Retry'),proceed]).forEach(function (text, index) {
-          var link = (restarting || requirement) && index === 1, b = document.createElement(link ? 'a' : 'button');if (link) { b.href = root.FilmCoreReleaseNotes.github;b.target = '_blank';b.rel = 'noopener noreferrer'; } else b.type = 'button';b.textContent = text;b.style.cssText = 'display:block;box-sizing:border-box;text-align:center;text-decoration:none;width:100%;margin:10px 0;padding:14px;background:#223149;color:white;border:2px solid #718096;font:22px Arial';
+          var link = (restarting || requirement) && index === 1, b = document.createElement(link ? 'a' : 'button');if (link) { b.href = root.FilmCoreReleaseNotes.github+(requirement?'/blob/main/docs/KURULUM.md':'');b.target = '_blank';b.rel = 'noopener noreferrer'; } else b.type = 'button';b.textContent = requirement&&link?label('Kurulum kılavuzu','Installation guide'):text;b.style.cssText = 'display:block;box-sizing:border-box;text-align:center;text-decoration:none;width:100%;margin:10px 0;padding:14px;background:#223149;color:white;border:2px solid #718096;font:22px Arial';
           b.onfocus = function () { b.style.borderColor = '#ffc447';b.style.outline = 'none'; };b.onblur = function () { b.style.borderColor = '#718096'; };
-          if (!link) b.onclick = function () { if (restarting) service.restart();else if (requirement || index) service.continueCurrent();else service.retry(); };panel.appendChild(b);
+          if (!link) b.onclick = function () {
+            if(requirement){var key='app|'+(data.version||data.message||'');manager.prebootDismissedRequirement=key;try{var raw=root.localStorage.getItem('filmmerkezi.wgt-notice.v1'),old=raw&&raw.length<=2048&&JSON.parse(raw);if(!raw||old&&old.version===1&&typeof old.key==='string')root.localStorage.setItem('filmmerkezi.wgt-notice.v1',JSON.stringify({version:1,key:key}));}catch(ignore){}}
+            if (restarting) service.restart();else if (requirement || index) service.continueCurrent();else service.retry();
+          };panel.appendChild(b);
         });panel.querySelectorAll('button,a')[0].focus();
       }
       var storage = null;try { storage = root.sessionStorage; } catch (ignore) {}
       service = new root.FilmFirstRunUpdate({ core: manager, storage: storage, notify: render });
       detail.style.cssText = 'font-size:20px;line-height:1.5;color:#c1cddd';box.appendChild(detail);box.appendChild(panel);root.addEventListener('keydown',keys,true);root.addEventListener('keyup',keys,true);guard.suspend();
       function cleanup() { root.removeEventListener('keydown',keys,true);root.removeEventListener('keyup',keys,true);if(panel.parentNode)panel.parentNode.removeChild(panel);if(detail.parentNode)detail.parentNode.removeChild(detail);guard.resume(); }
-      return manager.commit({booting:false}).then(function () { return service.start({enabled:true,firstInstall:true,manualRestart:true,showRequirement:true}); }).then(function (result) { cleanup();if(result.action === 'reload') { root.location.reload();return true; }return manager.commit({booting:true}).then(function () { return false; }); },function (error) { cleanup();throw error; });
+      return manager.commit({booting:false}).then(function () { return service.start({enabled:true,firstInstall:initial,requirementOnly:!initial,manualRestart:true,showRequirement:true}); }).then(function (result) { cleanup();if(result.action === 'reload') { root.location.reload();return true; }return manager.commit({booting:true}).then(function () { return false; }); },function (error) { cleanup();throw error; });
     });
   }
   root.FilmFirstRunBoot = { run: run, incomplete: incomplete };

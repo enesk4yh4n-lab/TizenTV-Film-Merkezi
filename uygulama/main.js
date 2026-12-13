@@ -3,18 +3,17 @@
   function tr(value) {
     return root.FilmI18n ? root.FilmI18n.text(value) : value;
   }
-  root.FilmLegal.start(function () {
+  function onLegalReady() {
     if(root.FilmPackageInstaller)root.FilmPackageInstaller.attach(root.FilmPlugins);
     if(root.FilmRepositorySearch&&root.FilmPlugins)root.FilmPlugins.search=new root.FilmRepositorySearch();
     root.CatalogRuntime.install();
     root.SiteRegistry.load(function () {
       var siteManagement = root.FilmSiteManagement ? new root.FilmSiteManagement({ preferences: root.FilmLegal.preferences, registry: root.SiteRegistry, plugins: root.FilmPlugins || null, core: root.FilmUpdate || null }) : null;
       if (siteManagement) siteManagement.applyRegistry();
-      var versionLabel = document.querySelector('.catalog-version');
-      if (versionLabel) versionLabel.textContent = tr('TIZEN 3.0 · ' + root.AppInfo.version);
       var d = new root.PlayerDiagnostics(),
         c;
       function log(message) {
+        if (root.ChainApp && root.ChainApp.controller.content && root.ChainApp.controller.content.providerId === 'iptv') message = 'IPTV: ' + (/error|hata|failed/i.test(String(message)) ? 'oynatma durumu denetleniyor' : 'oynatma işlemi');
         d.log(message);
       }
       var storage = null;
@@ -86,6 +85,8 @@
         version: root.AppInfo.version
       };
       root.ChainApp.catalog = new root.CatalogApp(root.ChainApp, storage);
+      if (root.FilmLiveUI) root.FilmLiveUI.attach(root.ChainApp, storage);
+      if (root.FilmSupport) root.FilmSupport.attach(root.ChainApp);
       if (siteManagement) c.on('open', function () { siteManagement.cancel(); });
       if (root.FilmI18n)
         root.FilmI18n.onChange(function () {
@@ -114,6 +115,7 @@
       root.SiteSelection.init(root.ChainApp);
       root.FilmUpdate.bind(root.ChainApp);
       if (root.FilmRepositorySetup) root.FilmRepositorySetup.start(root.ChainApp);
+      if(root.ChainApp.liveUI)setTimeout(function(){root.ChainApp.liveUI.startLast();},500);
       if (root.SiteAddresses) setTimeout(function () {
         root.SiteAddresses.refresh(false).then(function (state) {
           if (state.pending) view.toast(tr('Site adresleri güncellendi; sonraki açılışta uygulanacak.'));
@@ -121,5 +123,8 @@
       }, 1000);
       log(root.AppInfo.version + ' hazır. Gerçek katalog / native-XHR / hls.js.');
     });
-  });
+  }
+  function start() { root.FilmLegal.start(onLegalReady); }
+  if (root.FilmTizen65Transport) root.FilmTizen65Transport.prepare(root.FilmUpdate, root.FilmPlugins).then(start, start);
+  else start();
 })(window);

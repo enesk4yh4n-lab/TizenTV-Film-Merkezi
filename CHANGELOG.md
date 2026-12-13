@@ -1,3 +1,20 @@
+# Film Merkezi TV 3.0.0 · Çekirdek 2.2.0
+
+- CANLI/IPTV: ayrı canlı yayın, film ve dizi alanları; Xtream ve M3U kaynak yönetimi, kategori ağacı ve önizleme.
+- Liste önbelleği, kategori taraması ve kumanda odağı iyileştirildi.
+- Güncelleme başlangıcı, kurtarma ve sürüm uyumluluğu geliştirildi.
+- Yeni CDN desenleri ve çekirdekten ağ yönetimi altyapısı eklendi; TLS ve imzalar korunuyor.
+
+**Yeni çekirdek WGT 3.0.0 gerektirir.** WGT 2.0.3 uyumlu son çekirdek 2.1.27 ile devam eder ve yeni uygulama gerektiğini bildirir. Uygulama kimliği değişmedi; mevcut kayıtlar korunacak şekilde tasarlanmıştır. Bu turda fiziksel TV kabulü temiz kurulumla yapıldı; veri koruyan yerinde yükseltme ayrıca doğrulanmadı.
+
+WGT hazır site veya önceden seçili depo içermez. Eklenti paketleri bu yayında değişmedi.
+
+[TV’ye kurulum](https://github.com/enesk4yh4n-lab/TizenTV-Film-Merkezi/blob/main/docs/KURULUM.md) · [Depo ekleme](https://github.com/enesk4yh4n-lab/TizenTV-Film-Merkezi/blob/main/docs/DEPO_EKLEME.md)
+
+Tizen 3 fiziksel TV’de HTML5 ve AVPlay önizleme görüntü/ses kontrolleri geçti; diğer platformlarda ilgili emülatör kontrolleri yapıldı. Her içerik ve TV modeli için çalışma garantisi değildir. Bir uzak HTTPS MP4 örneğinin açılmama nedeni kesinleşmedi.
+
+---
+
 ## Çekirdek 2.1.27 · 13 Aralık 2026
 
 - **Beğendiysen Destek ol** penceresi ve telefonla okutulabilen QR kod eklendi. Üst düğme, Seçenekler ve Hakkında bölümünden açılabilir.

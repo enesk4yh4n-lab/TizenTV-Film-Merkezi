@@ -225,7 +225,7 @@
       picker = document.getElementById('site-selection');
       document.getElementById('site-change').onclick = show;
       document.getElementById('site-change').style.display = sites.length === 1 ? 'none' : '';
-      choose(sites.length === 1 ? sites[0].id : 'all', true, app.catalog.experience.settings ? app.catalog.experience.settings.landing() : 'home');
+      choose(sites.length === 1 ? sites[0].id : 'all', true);
     },
     belongs: function (id, siteId) {
       var site = root.SiteRegistry.get(siteId);

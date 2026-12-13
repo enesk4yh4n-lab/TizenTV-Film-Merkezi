@@ -39,6 +39,11 @@
   };
   Resolver.prototype.resolve = function (content, deadline, onProgress, hints) {
     this.cancel();
+    if (content.providerId === 'iptv' && root.ChainApp && root.ChainApp.iptv) {
+      try { return Promise.resolve(root.ChainApp.iptv.source(content)); }
+      catch (e) { return Promise.reject(e); }
+    }
+    if (root.ContentSafety && !root.ContentSafety.allow(content)) return Promise.reject(Error(root.ContentSafety.message()));
     if (root.SiteAddresses) content = root.SiteAddresses.content(content);
     var self = this,
       token = this.generation,

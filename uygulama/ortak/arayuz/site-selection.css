@@ -8,7 +8,6 @@
 .site-card strong{display:block;font-size:20px;min-height:56px;white-space:normal;word-wrap:break-word;margin:22px 10px 10px}.site-card small{display:block;font-size:17px;min-height:40px;color:#bdc8d8;margin:0 15px}
 #site-change{position:absolute;top:116px;right:55px;max-width:360px;font-size:17px;padding:8px 16px;background:#202e43;color:#e4ebf6;border:1px solid #46576e;border-radius:8px}
 #site-change:focus{border-color:#edc36b;box-shadow:0 0 0 3px rgba(237,195,107,.3)}
-.catalog-version{display:none}
 
 /* Fourteen choices remain legible in two remote-navigable rows at 1920x1080. */
 #site-selection.site-selection-many .site-selection-inner{padding-top:25px;padding-bottom:25px}

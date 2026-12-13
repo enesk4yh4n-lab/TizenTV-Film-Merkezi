@@ -1,6 +1,8 @@
 /* English UI pack. Turkish source messages are the fallback; site content stays verbatim. */
 FilmI18n.register({
   messages: [
+    ['CANLI', 'LIVE'],
+    ['Canlı yayın sağlayan bir eklenti ekleyin veya etkinleştirin.', 'Add or enable a live TV plugin.'],
     ['ÇizgiFilm/Anime', 'Cartoons/Anime'],
     ['Bu bölümü destekleyen etkin eklenti bulunamadı.', 'No enabled plugin supports this section.'],
     ['Eklentiler ve depolar', 'Plugins and repositories'],
@@ -14,14 +16,6 @@ FilmI18n.register({
     ['Beklemede · Bağlantıları yenile ile hazırlanır', 'Waiting · use Refresh links to resolve'],
     ['AVPlay tampon profilinin bazı ayarlarını uygulayamadı; mevcut motor ayarları korunuyor.', 'AVPlay could not apply all buffer settings; existing engine settings remain in use.'],
     ['AVPlay bu cihazda tampon profili ayarını sunmuyor; mevcut motor ayarları korunuyor.', 'AVPlay does not expose buffer settings on this device; existing engine settings remain in use.'],
-    ['Site adresleri', 'Site addresses'],
-    ['Site adreslerini yenile', 'Refresh site addresses'],
-    ['Adresleri uygula ve yeniden aç', 'Apply addresses and reopen'],
-    ['Site adresleri güncel.', 'Site addresses are up to date.'],
-    ['Site adresleri güncellendi. Seçenekler’den uygulayabilirsiniz.', 'Site addresses were updated. You can apply them in Options.'],
-    ['Yeni adresler hazır. Uygula, kayıtları koruyarak uygulamayı yeniden açar.', 'New addresses are ready. Apply reopens the app and preserves your records.'],
-    ['Adres listesi açılışta arka planda kontrol edilir. Erişilemezse kayıtlı adresler kullanılır.', 'The address list is checked in the background on startup. Saved addresses are used if it is unavailable.'],
-    ['Adres listesi alınamadı veya kaydedilemedi. Mevcut adresler korunuyor.', 'The address list could not be downloaded or saved. Current addresses were kept.'],
     ['Önceki site açılamadı; başka bir eşleşen site seçildi.', 'The previous site could not be opened; another matching site was selected.'],
     ['Kaldığınız bölüm doğrulanamadı. Diziyi yeniden açıp bölümü seçin.', 'Your saved episode could not be verified. Reopen the series and select the episode.'],
     ['Site geçerli içerik detayı döndürmedi.', 'The site did not return valid content details.'],

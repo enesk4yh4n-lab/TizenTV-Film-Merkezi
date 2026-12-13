@@ -39,6 +39,7 @@
   };
   Reporter.prototype.capture = function (context) {
     context = context || {};
+    if (context.siteId === 'iptv' || context.content && context.content.providerId === 'iptv' || context.source && context.source.iptv) return null;
     var e = context.error || {}, content = context.content || {}, source = context.source || {}, p = plugin(context.siteId || source.providerId || content.providerId || '', context.providerCode), core = root.FilmUpdate, platform = '';
     if (!SCOPES.test(context.scope) || e.cancelled || context.cancelled || /iptal|cancelled|canceled/i.test(e.message || '')) return null;
     try { platform = root.tizen && root.tizen.systeminfo.getCapability('http://tizen.org/feature/platform.version') || ''; } catch (ignore) {}

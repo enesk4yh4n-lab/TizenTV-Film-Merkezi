@@ -33,6 +33,56 @@
     if (action) n.addEventListener('click', action);
     return n;
   }
+  // Keep decoded posters and focused cards attached when provider results arrive.
+  // Buttons with screen-specific closures are replaced; card actions read live data.
+  function drawKey(n, index) {
+    if (n.nodeType !== 1) return 'text:' + index;
+    if (n.catalogCard) return 'card:' + n.catalogCard.contentId;
+    if (n.hasAttribute('data-rail-kind')) return 'rail:' + n.getAttribute('data-rail-kind');
+    if (n.hasAttribute('data-focus')) return 'focus:' + n.getAttribute('data-focus');
+    return n.tagName + ':' + n.className + ':' + index;
+  }
+  function drawAttributes(current, next) {
+    Array.prototype.slice.call(current.attributes).forEach(function (a) {
+      if (!next.hasAttribute(a.name)) current.removeAttribute(a.name);
+    });
+    Array.prototype.forEach.call(next.attributes, function (a) {
+      if (current.getAttribute(a.name) !== a.value) current.setAttribute(a.name, a.value);
+    });
+    current.uiSourceText = next.uiSourceText;
+  }
+  function drawNode(current, next) {
+    if (current.nodeType !== next.nodeType || current.nodeName !== next.nodeName) return next;
+    if (next.nodeType !== 1) {
+      if (current.nodeValue !== next.nodeValue) current.nodeValue = next.nodeValue;
+      return current;
+    }
+    if (next.getAttribute('data-preserve-status') === 'true') return current;
+    if (/^(catalog-art|hero-art)$/.test(next.className)) {
+      var a = current.querySelector('img[data-art]'), b = next.querySelector('img[data-art]');
+      if ((!a && !b) || a && b && a.getAttribute('data-art') === b.getAttribute('data-art') &&
+          a.getAttribute('data-art-referer') === b.getAttribute('data-art-referer')) return current;
+      return next;
+    }
+    if (next.tagName === 'BUTTON' && !next.catalogCard) return next;
+    if (next.catalogCard) current.catalogCard = next.catalogCard;
+    drawAttributes(current, next);
+    drawChildren(current, next);
+    return current;
+  }
+  function drawChildren(parent, next) {
+    var old = Array.prototype.slice.call(parent.childNodes), keys = Object.create(null), used = [];
+    old.forEach(function (n, i) { var key = drawKey(n, i); (keys[key] || (keys[key] = [])).push(n); });
+    var cursor = parent.firstChild;
+    Array.prototype.slice.call(next.childNodes).forEach(function (fresh, i) {
+      var candidates = keys[drawKey(fresh, i)], previous = candidates && candidates.shift(),
+        n = previous ? drawNode(previous, fresh) : fresh;
+      if (n !== cursor) parent.insertBefore(n, cursor);
+      used.push(n);
+      cursor = n.nextSibling;
+    });
+    old.forEach(function (n) { if (used.indexOf(n) < 0 && n.parentNode === parent) parent.removeChild(n); });
+  }
   function App(app, storage) {
     var self = this;
     this.storage = storage;
@@ -57,6 +107,7 @@
     this.suspended = false;
     this.searchType = 'all';
     this.experience = root.CatalogRuntime.services(this);
+    this.warmup = new root.CatalogRuntime.Warmup(this);
     app.store.on('progressbegin', function (session) {
       var undo = self.series.captureProgress(self.library.get(session.contentId));
       if (undo) session.undo.push(undo);
@@ -93,6 +144,7 @@
       self.openTools();
     });
     document.addEventListener('keydown', function (e) {
+      self.warmupQuietUntil = Date.now() + 350;
       if(e.keyCode===13&&!self.editing&&!self.app.controller.content){if(self.okHeld){e.preventDefault();return;}self.okHeld=true;}
       self.key(e);
     });
@@ -112,12 +164,14 @@
         self.screen.checkNote = 'Kontrol durduruldu.';
       }
       self.suspended = true;
+      self.cancelCatalogRefresh();
+      self.warmup.stop();
       self.experience.cancel();
       self.generation++;
       self.provider.cancel();
       self.images.stop();
       self.images.prune(16);
-      self.library.rememberPlayback(content);
+      if (content.providerId !== 'iptv') self.library.rememberPlayback(content);
     });
     app.controller.on('close', function (result) {
       if (!result.content || result.reason === 'replace') return;
@@ -129,9 +183,11 @@
       )
         return;
       self.render(true);
+      self.warmup.start();
     });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
+        self.cancelCatalogRefresh();
         if (self.screen && self.screen.checking) {
           self.screen.checking = false;
           self.screen.checkNote = 'Kontrol durduruldu.';
@@ -141,7 +197,8 @@
         self.provider.cancel();
         self.images.stop();
         self.hideKeyboard(false);
-      }
+        self.warmup.stop();
+      } else self.warmup.start();
     });
     if (!root.SiteSelection) {
       this.navigate(this.experience.settings ? this.experience.settings.landing() : 'home');
@@ -164,21 +221,27 @@
   };
   App.prototype.focus = function (key, scroll) {
     var n = typeof key === 'string' ? this.findFocus(key) : key;
-    if (!n) return false;
+    if (!n || n.disabled || !n.offsetWidth || !n.offsetHeight) return false;
     var area = el('catalog-scroll'),
       top = area.scrollTop;
-    n.focus();
+    if (document.activeElement !== n) n.focus();
+    if (document.activeElement !== n) return false;
     if (scroll === false) area.scrollTop = top;
-    else if (area.contains(n)) {
+    if (area.contains(n)) {
       var r = n.getBoundingClientRect(),
         a = area.getBoundingClientRect(),
         scale = a.width / area.offsetWidth;
-      if (r.top < a.top + 12) area.scrollTop -= (a.top + 12 - r.top) / scale;
-      else if (r.bottom > a.bottom - 12) area.scrollTop += (r.bottom - a.bottom + 12) / scale;
+      if (scroll !== false || r.bottom <= a.top || r.top >= a.bottom) {
+        if (r.top < a.top + 12) area.scrollTop -= (a.top + 12 - r.top) / scale;
+        else if (r.bottom > a.bottom - 12) area.scrollTop += (r.bottom - a.bottom + 12) / scale;
+      }
     }
     this.images.visible(area);
     this.scheduleLanguages(true);
     return true;
+  };
+  App.prototype.hasFocus = function (key) {
+    return !this.panel && document.activeElement && document.activeElement.getAttribute('data-focus') === key;
   };
   App.prototype.save = function () {
     if (!this.screen) return;
@@ -188,6 +251,8 @@
     this.screen.scroll = el('catalog-scroll').scrollTop;
   };
   App.prototype.begin = function () {
+    if (!this.startingCatalogRefresh) this.cancelCatalogRefresh();
+    this.warmup.stop();
     if (this.experience) this.experience.cancel();
     if (this.screen && this.screen.checking) {
       this.screen.checking = false;
@@ -208,7 +273,8 @@
       })
     );
   };
-  App.prototype.selectSite = function (site) {
+  App.prototype.selectSite = function (site, landing) {
+    if (this.app.liveUI) this.app.liveUI.leave();
     this.begin();
     this.closePanel(false);
     this.sectionViews = {};
@@ -239,10 +305,11 @@
         n.style.display = site.contentTypes && site.contentTypes.indexOf(type) < 0 ? 'none' : '';
       }
     );
-    this.navigate(this.experience.settings ? this.experience.settings.landing() : 'home');
-    this.focus('search-activate');
+    this.navigate(landing || (this.experience.settings ? this.experience.settings.landing() : 'home'));
+    if (!landing) this.focus('search-activate');
   };
   App.prototype.navigate = function (kind) {
+    if (kind !== 'live' && this.app.liveUI) this.app.liveUI.leave();
     if(kind==='discover')kind='home';
     var section=root.CatalogSections&&root.CatalogSections.special(kind)?kind:'';
     var types = this.site.contentTypes || ['movie', 'series'],
@@ -262,16 +329,17 @@
       this.screen = {
         kind: 'list',
         type: type,
-        title: section==='animation'?'ÇizgiFilm/Anime':section==='drama-short'?'Drama/Short':kind==='series'?'Diziler':'Filmler',
+        title: section==='live'?'CANLI':section==='animation'?'ÇizgiFilm/Anime':section==='drama-short'?'Drama/Short':kind==='series'?'Diziler':'Filmler',
         section: section || kind,
         filters: {},
-        query: { type: section ? null : type, section: section || '' },
+        query: root.CatalogRuntime.listQuery(section || kind),
         items: [],
         startRow: 0,
         scroll: 0,
         focusKey: 'nav-' + kind
       };
       this.loadList(false);
+      this.focus('nav-' + kind, false);
     } else if (kind === 'watchlist') {
       this.screen = {
         kind: 'watchlist',
@@ -282,6 +350,7 @@
         focusKey: 'nav-watchlist'
       };
       this.render();
+      this.focus('nav-watchlist', false);
     } else if (kind === 'following') {
       this.screen = {
         kind: 'following',
@@ -299,10 +368,11 @@
         title: 'Ana Sayfa',
         loading: true,
         scroll: 0,
-        focusKey: 'search-activate',
+        focusKey: 'nav-home',
         railOffsets: {}
       };
       this.render();
+      this.focus('nav-home', false);
       this.loadHome();
     }
   };
@@ -310,17 +380,39 @@
     var self = this,
       s = this.screen,
       token = this.begin();
-    s.loading = true;
+    var preview = !force && root.CatalogRuntime.peek(this.site, this.cache, 'home', []);
+    if (preview && Array.isArray(preview.value.movies) && Array.isArray(preview.value.series)) { s.data = preview.value; s.catalogAt = preview.at; }
+    s.cachedCatalog = !!(preview && !preview.stale);
+    s.refreshing = (!force || s.manualRefreshing) && !!s.data;
+    s.loading = !s.refreshing;
+    s.keepVisible = false;
     s.error = null;
     this.render(true);
     this.provider.home(force).then(
       function (data) {
         if (token !== self.generation || self.screen !== s) return;
+        if (s.refreshing && root.CatalogRuntime.failedResponse(data)) { self.failure(new Error('Katalog yenilenemedi.'), s, token); return; }
+        if (root.ContentSafety) {
+          data = copy(data);
+          data.movies = root.ContentSafety.filter(data.movies);
+          data.series = root.ContentSafety.filter(data.series);
+          data.collections = root.ContentSafety.filter(data.collections);
+          if (!root.ContentSafety.allow(data.hero)) data.hero = null;
+        }
         s.data = data;
+        s.cachedCatalog = data.catalogCached === true;
         s.loading = false;
+        s.refreshing = false;
+        s.staleAt = null;
+        s.catalogAt = data.fetchedAt || Date.now();
+        s.catalogScope = root.CatalogRuntime.scope(self.site);
+        s.catalogEpoch = self.cache.epoch;
         self.rememberCards(data.movies.concat(data.series));
+        var manual = s.manualRefreshing;
+        self.finishCatalogRefresh(s, data);
         self.render(true);
         self.hydrateContinue(s, token);
+        if (!manual) self.warmup.start();
       },
       function (error) {
         self.failure(error, s, token);
@@ -328,17 +420,19 @@
     );
   };
   App.prototype.hydrateContinue = function (screen, token) {
+    if (screen.cachedCatalog) return;
     var self = this,
       missing = this.library
         .continueWatching(this.watchEntries())
         .filter(function (card) {
-          return !card.poster && card.pageUrl;
+          return (!root.ContentSafety || root.ContentSafety.allow(card)) && !card.poster && card.pageUrl;
         })
         .slice(0, 2);
     missing.forEach(function (card) {
       self.provider.detail(card).then(
         function (detail) {
           if (token !== self.generation || self.screen !== screen || self.suspended) return;
+          if (root.ContentSafety) { root.ContentSafety.learn(detail); if (!root.ContentSafety.allow(detail)) { self.render(true); return; } }
           self.library.remember(detail);
           self.save();
           self.render(true);
@@ -360,9 +454,21 @@
       previous = more ? s.next : null;
     if ((more && !previous) || s.kind !== 'list') return;
     this.save();
-    s.loading = true;
+    var preview = !more && !force && root.CatalogRuntime.peek(this.site, this.cache, 'list', [s.query, null]);
+    if (preview) {
+      s.items = root.ContentSafety ? root.ContentSafety.filter(preview.value.cards) : preview.value.cards;
+      s.catalogAt = preview.at;
+      s.keepVisible = !!s.items.length;
+      s.staleAt = preview.stale ? preview.at : null;
+    }
+    var keep = !more && ((!force && s.keepVisible) || s.manualRefreshing) && s.items && s.items.length;
+    s.keepVisible = false;
+    s.cachedCatalog = !!(preview && !preview.stale);
+    s.refreshing = !!keep;
+    s.loadingMore = !!more;
+    s.loading = !keep;
     s.error = null;
-    if (!more) {
+    if (!more && !keep) {
       s.items = [];
       s.next = null;
       s.startRow = 0;
@@ -374,13 +480,17 @@
     (supported?this.provider.list(s.query, previous, force):Promise.resolve({cards:[],next:null})).then(
       function (result) {
         if (token !== self.generation || self.screen !== s) return;
+        if (keep && root.CatalogRuntime.failedResponse(result)) { self.failure(new Error('Katalog yenilenemedi.'), s, token); return; }
+        if (keep) s.items = [];
         var seen = {},
           added = [];
         s.items.forEach(function (c) {
           seen[c.contentId] = true;
         });
         var known=s.query.section?root.CatalogSections.known(self.hub,s.query.section,self.site.virtual?root.SiteRegistry.sites.filter(function(site){return !site.virtual;}).map(function(site){return site.id;}):[self.site.id],self.site.virtual&&self.hub&&self.hub.merging):[];
-        result.cards.concat(known).forEach(function (c) {
+        var candidates = result.cards.concat(known);
+        if (root.ContentSafety) candidates = root.ContentSafety.filter(candidates);
+        candidates.forEach(function (c) {
           if (!seen[c.contentId]) {
             seen[c.contentId] = true;
             added.push(c);
@@ -388,17 +498,26 @@
         });
         var oldLength = s.items.length;
         s.items = s.items.concat(added);
-        s.next = added.length ? result.next : null;
+        if (keep && (s.startRow * COLS >= s.items.length || Number((/^card-(\d+)$/.exec(s.focusKey) || [])[1]) >= s.items.length)) {
+          s.startRow = 0; s.scroll = 0; s.focusKey = s.items.length ? 'card-0' : 'nav-' + (s.section || 'movies');
+        }
+        s.next = root.ContentSafety && root.ContentSafety.enabled() ? result.next : added.length ? result.next : null;
+        s.loadingMore = false;
         s.loading = false;
+        s.refreshing = false;
+        s.cachedCatalog = result.catalogCached === true;
+        s.catalogAt = result.fetchedAt || Date.now();
+        s.catalogScope = root.CatalogRuntime.scope(self.site);
+        s.catalogEpoch = self.cache.epoch;
         s.staleAt = result.staleAt;
         s.refreshError = result.refreshError;
         self.rememberCards(added);
-        if (more && added.length) {
+        self.finishCatalogRefresh(s, result);
+        if (more && added.length && self.hasFocus('load-more')) {
           s.startRow = Math.max(0, Math.floor(oldLength / COLS) - 2);
-          s.focusKey = 'card-' + oldLength;
+          self.renderFocusIntent = 'card-' + oldLength;
         }
         self.render(true);
-        if (more && added.length) self.focus(s.focusKey);
       },
       function (error) {
         self.failure(error, s, token);
@@ -407,13 +526,19 @@
   };
   App.prototype.failure = function (error, screen, token) {
     if (token !== this.generation || this.screen !== screen || /ptal/.test(error.message)) return;
+    this.finishCatalogRefresh(screen, null, error);
     screen.loading = false;
+    screen.loadingMore = false;
     screen.error = error.message;
     screen.pauseSiteId = error.sitePaused || error.cooldownUntil ? error.siteId : null;
     if (screen.pauseSiteId && !error.sitePaused)
       screen.error += ' · ' + root.CatalogSiteAvailability.message(screen.pauseSiteId);
     screen.errorReport = root.FilmErrorReporter && root.FilmErrorReporter.catalog(this, screen, error);
     screen.errorKind = error.providerUnavailable ? 'provider-error' : '';
+    if (screen.refreshing && (screen.data || screen.items && screen.items.length)) {
+      screen.refreshing = false; screen.error = null; screen.staleAt = screen.catalogAt || Date.now(); screen.refreshError = error.message;
+      this.render(true); return;
+    }
     if (screen.kind === 'search' && screen.selectedSuggestion && this.searchResultCards) {
       screen.items = this.searchResultCards(screen.items || [], screen);
       if (screen.items.length) {
@@ -424,9 +549,55 @@
     }
     this.render(true);
   };
+  App.prototype.cancelCatalogRefresh = function () {
+    clearTimeout(this.refreshNoticeTimer);
+    if (this.refreshScreen) {
+      if (this.refreshScreen.manualRefreshing) this.refreshScreen.refreshing = false;
+      this.refreshScreen.manualRefreshing = false;
+      this.refreshScreen.refreshNotice = null;
+    }
+    this.refreshScreen = null;
+  };
+  App.prototype.refreshCatalog = function () {
+    var s = this.screen, p = s && (s.unifiedProgress || s.data && s.data.unifiedProgress);
+    if (!s || ['home', 'list'].indexOf(s.kind) < 0 || this.suspended || this.panel || this.editing ||
+        s.manualRefreshing || s.loading || s.loadingMore || s.refreshing || p && p.running) return;
+    this.cancelCatalogRefresh();
+    this.save();
+    this.refreshScreen = s;
+    s.manualRefreshing = true;
+    this.startingCatalogRefresh = true;
+    try {
+      // A provider may keep an internal list cache without a force argument.
+      // Recreate its catalog client; saved pages and user records remain intact.
+      this.warmup.stop();
+      this.provider.cancel();
+      this.provider = root.CatalogRuntime.provider(this.site, this.cache);
+      if (this.decorateProvider) this.decorateProvider();
+      if (s.kind === 'home') this.loadHome(true);
+      else this.loadList(false, true);
+    } catch (error) {
+      this.failure(error, s, this.generation);
+    } finally { this.startingCatalogRefresh = false; }
+  };
+  App.prototype.finishCatalogRefresh = function (s, result, error) {
+    if (!s.manualRefreshing || this.refreshScreen !== s) return;
+    var self = this, progress = result && result.unifiedProgress;
+    s.manualRefreshing = false;
+    s.refreshNotice = error || result && result.staleAt ? 'error' : progress && (progress.sites || []).some(function (site) {
+      return ['error', 'blocked', 'paused', 'cancelled', 'stale', 'limited'].indexOf(site.status) >= 0;
+    }) ? 'partial' : 'done';
+    clearTimeout(this.refreshNoticeTimer);
+    if (s.refreshNotice === 'done') this.refreshNoticeTimer = setTimeout(function () {
+      if (self.screen !== s || self.refreshScreen !== s || s.manualRefreshing) return;
+      s.refreshNotice = null;
+      if (root.CatalogToolbar) root.CatalogToolbar.refreshButton(self, el('catalog-content'));
+    }, 2500);
+  };
   App.prototype.edit = function () {
     if (this.app.controller.content || this.panel) return;
     this.editing = true;
+    this.warmup.stop();
     if (this.experience && this.experience.suggestions) this.experience.suggestions.cancel();
     this.editBefore = el('catalog-search').value;
     el('search-activate').style.display = 'none';
@@ -444,6 +615,7 @@
     el('search-activate').style.display = '';
     el('search-activate').focus();
     if (this.experience && this.experience.suggestions) this.experience.suggestions.keyboardClosed(cancel);
+    this.warmup.start();
     return true;
   };
   App.prototype.searchResultCards = function (cards, screen) {
@@ -488,13 +660,16 @@
     if (more && (!this.screen.next || this.screen.kind !== 'search')) return;
     if (!more) this.experience.preferences.remember(query);
     this.save();
-    var s = more
+    var keepSearch = !more && !this.pendingMetadataRef && !this.pendingSuggestionCard &&
+        this.screen && this.screen.kind === 'search' && this.screen.query === query &&
+        !this.screen.selectedMetadataRef && !this.screen.selectedSuggestion,
+      s = more
         ? this.screen
         : {
             kind: 'search',
             title: 'Arama: ' + query,
             query: query,
-            items: [],
+            items: keepSearch ? this.screen.items.slice() : [],
             startRow: 0,
             scroll: 0,
             tab: 'all',
@@ -505,6 +680,7 @@
     if (!more) this.history = [];
     this.screen = s;
     s.loading = true;
+    s.loadingMore = !!more;
     s.error = null;
     s.searchWarning = false;
     var self = this,
@@ -522,7 +698,9 @@
         if (token !== self.generation || self.screen !== s) return;
         var seen = {},
           items = [];
-        old.concat(result.cards).forEach(function (c) {
+        var candidates = old.concat(result.cards);
+        if (root.ContentSafety) candidates = root.ContentSafety.filter(candidates);
+        candidates.forEach(function (c) {
           var current = self.site.virtual ? self.hub.card(c.contentId) || c : c;
           if (!seen[current.contentId]) {
             seen[current.contentId] = true;
@@ -532,21 +710,21 @@
         s.items = self.searchResultCards(items, s);
         s.next = result.next;
         s.loading = false;
+        s.loadingMore = false;
         s.staleAt = result.staleAt;
         s.searchNotice = result.searchNotice;
         s.unifiedProgress = result.unifiedProgress || s.unifiedProgress;
         self.rememberCards(s.items);
-        if (more) {
-          s.focusKey = 'load-more';
+        if (more && self.hasFocus('load-more')) {
+          self.renderFocusIntent = 'load-more';
           if (!s.next) {
             var visible = self.gridItems(),
               index = Math.max(0, visible.length - 1);
             s.startRow = Math.max(0, Math.floor(index / 6) - 2);
-            s.focusKey = 'card-' + index;
+            self.renderFocusIntent = 'card-' + index;
           }
         }
         self.render(true);
-        if (more && !self.editing) self.focus(s.focusKey);
       },
       function (error) {
         self.failure(error, s, token);
@@ -633,6 +811,10 @@
   };
   App.prototype.openDetail = function (card, force, navigation) {
     if (this.suspended) return;
+    if (root.ContentSafety) {
+      root.ContentSafety.learn(card);
+      if (!root.ContentSafety.allow(card)) { this.app.view.toast(root.ContentSafety.message()); return; }
+    }
     this.save();
     this.history.push(this.screen);
     var s = {
@@ -655,8 +837,20 @@
     this.provider.detail(card, force || (tracked && tracked.follow)).then(
       function (detail) {
         if (token !== self.generation || self.screen !== s) return;
-        s.detail = detail;
         s.loading = false;
+        if (root.ContentSafety) {
+          root.ContentSafety.learn(detail);
+          if (!root.ContentSafety.allow(detail)) {
+            s.title = root.ContentSafety.message();
+            s.error = s.title;
+            self.render(true);
+            self.focus('detail-back');
+            return;
+          }
+          detail = copy(detail);
+          detail.episodes = root.ContentSafety.filter(detail.episodes);
+        }
+        s.detail = detail;
         var selected = self.selectedEpisode(detail),
           season = selected ? selected.episode.season : self.library.season(detail.contentId);
         s.season = detail.seasons.indexOf(season) >= 0 ? season : detail.seasons[0];
@@ -683,8 +877,9 @@
           });
           self.series.observe(detail);
         }
+        var stillAtEntry = self.hasFocus('detail-back');
         self.render(true);
-        if (!self.editing && !self.panel)
+        if (stillAtEntry && !self.editing && !self.panel)
           self.focus(detail.playbackUnavailableReason ? 'detail-favorite' : 'detail-play');
       },
       function (error) {
@@ -873,9 +1068,13 @@
   };
   App.prototype.art = function (card, cls) {
     var frame = node('span', cls || 'catalog-art'),
-      placeholder = node('span', 'poster-fallback', card.title.slice(0, 100)),
+      placeholder = node('span', 'poster-fallback'),
+      logo = node('img'),
       img = node('img');
     placeholder.setAttribute('aria-hidden', 'true');
+    logo.src = 'header-logo.png';
+    logo.alt = '';
+    placeholder.appendChild(logo);
     img.alt = '';
     var poster = (cls === 'detail-art' || cls === 'hero-art') && card.posterLarge || card.poster;
     if (poster) img.setAttribute('data-art', poster);
@@ -925,13 +1124,22 @@
         (labels.length ? ', ' + labels.map(tr).join(', ') + tr(note) : '')
     );
   };
+  App.prototype.openLive = function (card) {
+    if (this.app.liveUI) { this.app.liveUI.play(card); return; }
+    var variants = card.variants || [card], target = variants.filter(function (item) { return item.catalogSection === 'live' && root.SiteRegistry.get(item.providerId); })[0];
+    if (!target) { this.app.view.toast(tr('Canlı yayın sağlayan bir eklenti ekleyin veya etkinleştirin.')); return; }
+    var content = copy(target); content.isLive = true; content.catalogSection = 'live'; content.sources = [];
+    this.save(); this.app.open(content);
+  };
   App.prototype.card = function (card, index, rail) {
     var self = this,
       b = button(
         '',
         rail === undefined ? 'card-' + index : 'rail-' + rail + '-' + index,
         function () {
-          self.openDetail(card, false, self.movieNavigation(card, rail));
+          var current = b.catalogCard, currentRail = b.hasAttribute('data-rail') ? Number(b.getAttribute('data-rail')) : undefined;
+          if (current.isLive || current.catalogSection === 'live') self.openLive(current);
+          else self.openDetail(current, false, self.movieNavigation(current, currentRail));
         },
         'catalog-card'
       );
@@ -946,7 +1154,7 @@
     else {
       if (card.year) meta.push(card.year);
       meta.push(
-        card.identityState === 'pending' ? 'Tür doğrulanıyor' : card.type === 'series' ? 'Dizi' : card.type === 'collection' ? 'Koleksiyon' : 'Film'
+        card.catalogSection === 'live' ? 'CANLI' : card.identityState === 'pending' ? 'Tür doğrulanıyor' : card.type === 'series' ? 'Dizi' : card.type === 'collection' ? 'Koleksiyon' : 'Film'
       );
       if (card.imdb) meta.push('IMDb ' + card.imdb);
     }
@@ -978,7 +1186,7 @@
     }, 80);
   };
   App.prototype.hydrateLanguages = function () {
-    if (this.suspended || document.hidden || this.panel || !this.screen || this.screen.loading)
+    if (this.suspended || document.hidden || this.panel || !this.screen || this.screen.loading || this.screen.cachedCatalog)
       return;
     var self = this,
       token = this.generation,
@@ -1014,6 +1222,7 @@
           (job && job.token === token)
         )
           return;
+        if (!self.site.virtual && self.warmup.request) self.warmup.stop();
         job = { token: token, running: true };
         jobs[card.contentId] = job;
         count++;
@@ -1042,8 +1251,10 @@
           )
           .then(function () {
             job.running = false;
-            if (token === self.generation && screen === self.screen && !self.suspended)
+            if (token === self.generation && screen === self.screen && !self.suspended) {
               self.scheduleLanguages();
+              self.warmup.start();
+            }
           });
       }
     );
@@ -1127,10 +1338,10 @@
     }
     if(root.FilmPlugins&&!root.SiteRegistry.sites.length&&!Object.keys(root.FilmPlugins.state.plugins||{}).some(function(key){var entry=root.FilmPlugins.state.plugins[key];return entry.type==='site'&&!!(entry.active||entry.pending);})){var english=root.FilmI18n&&root.FilmI18n.language()==='en';parent.appendChild(node('h1','catalog-empty',english?'No plugins installed yet':'Henüz eklenti yüklenmedi'));parent.appendChild(button(english?'Install plugins':'Eklentileri yükle','home-install-plugins',function(){root.FilmUpdateCoordinator.current.install({});},'quiet-button'));return;}
     if (!data) return;
-    if (!s.heroCard)
+    if (!s.heroCard || root.ContentSafety && !root.ContentSafety.allow(s.heroCard))
       s.heroCard =
         [data.hero].concat(data.movies || [], data.series || []).filter(function (c) {
-          return c && (c.type === 'movie' || c.type === 'series');
+          return c && (!root.ContentSafety || root.ContentSafety.allow(c)) && (c.type === 'movie' || c.type === 'series');
         })[0] || null;
     var heroCard = s.heroCard;
     var recommend = this.experience.canRecommend() && this.experience.recommendButton();
@@ -1176,10 +1387,13 @@
       s.rails.push({ kind: 'collections', title: 'Koleksiyonlar', items: data.collections });
     if (this.experience.settings) s.rails = this.experience.settings.filterRails(s.rails);
     s.rails = s.rails.filter(function (row) {
+      if (root.ContentSafety) row.items = root.ContentSafety.filter(row.items);
       return row.items.length;
     });
     s.rails.forEach(function (row, i) {
-      parent.appendChild(self.rail(row.title, row.items, i));
+      var rail = self.rail(row.title, row.items, i);
+      rail.setAttribute('data-rail-kind', row.kind);
+      parent.appendChild(rail);
     });
     parent.appendChild(
       button(
@@ -1194,11 +1408,12 @@
   };
   App.prototype.gridItems = function () {
     var s = this.screen;
+    var items = root.ContentSafety ? root.ContentSafety.filter(s.items) : s.items;
     return s.kind === 'search' && s.tab !== 'all'
-      ? s.items.filter(function (c) {
+      ? items.filter(function (c) {
           return c.type === s.tab;
         })
-      : s.items;
+      : items;
   };
   App.prototype.renderGrid = function (parent, s) {
     var self = this,
@@ -1228,7 +1443,7 @@
           'div',
           'catalog-empty',
           s.sectionUnsupported
-            ? tr('Etkin siteler bu kategori için ayrı bir liste sunmuyor.')
+            ? tr(s.section === 'live' ? 'Canlı yayın sağlayan bir eklenti ekleyin veya etkinleştirin.' : 'Etkin siteler bu kategori için ayrı bir liste sunmuyor.')
             : s.kind === 'following'
             ? 'Takip ettiğiniz dizi yok. Dizi detayından Yeni bölümleri takip et’i seçin.'
             : s.kind === 'watchlist'
@@ -1239,10 +1454,10 @@
     if (s.next)
       parent.appendChild(
         button(
-          s.loading ? 'Yükleniyor…' : 'Daha fazla',
+          s.loading || s.loadingMore ? 'Yükleniyor…' : 'Daha fazla',
           'load-more',
           function () {
-            if (!s.loading) self.loadList(true);
+            if (!s.loading && !s.loadingMore) self.loadList(true);
           },
           'load-more-button'
         )
@@ -1505,13 +1720,30 @@
   App.prototype.render = function (restore) {
     var s = this.screen;
     if (!s || this.suspended) return;
+    if (this.app.liveUI && s.section === 'live') {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-nav]'), function (n) { n.className = n.getAttribute('data-nav') === 'live' ? 'nav-tab active' : 'nav-tab'; });
+      this.app.liveUI.render(el('catalog-content'), s);
+      return;
+    }
+    el('catalog-content').classList.remove('fm-live-content');
     if (s.kind === 'watchlist') s.items = this.library.favorites();
     if (s.kind === 'following') s.items = this.series.following();
-    var activeKey = document.activeElement && document.activeElement.getAttribute('data-focus'),
-      scroll = restore ? s.scroll || 0 : 0,
-      parent = el('catalog-content'),
-      oldImages = parent.querySelectorAll('img');
-    parent.textContent = '';
+    var scroll = restore ? s.scroll || 0 : 0,
+      destination = el('catalog-content'),
+      incremental = this.catalogDrawScreen === s && ['home', 'list', 'search'].indexOf(s.kind) >= 0,
+      parent = incremental ? node('div') : destination,
+      oldImages = destination.querySelectorAll('img'),
+      focused = incremental && destination.contains(document.activeElement) ? document.activeElement : null,
+      focusKey = focused && focused.getAttribute('data-focus');
+    if (!incremental) parent.textContent = '';
+    else {
+      var status = destination.querySelector('.unified-status');
+      if (status && this.site.virtual) {
+        var keepStatus = status.cloneNode(true);
+        keepStatus.setAttribute('data-preserve-status', 'true');
+        parent.appendChild(keepStatus);
+      }
+    }
     this.railTracks = [];
     Array.prototype.forEach.call(document.querySelectorAll('[data-nav]'), function (n) {
       var kind = n.getAttribute('data-nav'),
@@ -1666,13 +1898,20 @@
       );
       parent.insertBefore(stale, parent.firstChild);
     }
+    if (incremental) drawChildren(destination, parent);
+    this.catalogDrawScreen = s;
+    this.railTracks.forEach(function (record) {
+      record.node = destination.querySelector('[data-track="' + record.index + '"]') || record.node;
+    });
+    if (focused && document.activeElement !== focused && focusKey) {
+      var replacement = document.contains(focused) ? focused : this.findFocus(focusKey);
+      if (replacement) replacement.focus();
+    }
     this.images.releaseDetached(oldImages);
     el('catalog-scroll').scrollTop = scroll;
     this.railTracks.forEach(function (track) {
       track.node.scrollLeft = (s.railOffsets[track.index] || 0) * 280;
     });
-    if (restore && !this.editing && !this.focus(activeKey, false))
-      this.focus(s.focusKey || 'search-activate', false);
     this.images.visible(el('catalog-scroll'));
     this.scheduleLanguages();
   };
@@ -1753,12 +1992,12 @@
     var self = this,
       s = this.screen;
     this.save();
-    var token = this.begin();
-    this.panel = { kind: 'loading', returnKey: 'filters' };
+    var token = this.begin(), pendingPanel = { kind: 'loading', returnKey: 'filters' };
+    this.panel = pendingPanel;
     this.renderPanel();
     this.provider.options().then(
       function (options) {
-        if (token !== self.generation || self.screen !== s || !self.panel) return;
+        if (token !== self.generation || self.screen !== s || self.panel !== pendingPanel) return;
         options = copy(options);
         options.imdb = (options.imdb || []).filter(function (option) {
           return /^\d+-10$/.test(option.value);
@@ -1779,18 +2018,21 @@
         self.renderPanel();
       },
       function (e) {
-        if (token !== self.generation || !self.panel) return;
+        if (token !== self.generation || self.panel !== pendingPanel) return;
         self.panel = { kind: 'filter-error', message: e.message, returnKey: 'filters' };
         self.renderPanel();
       }
     );
   };
   App.prototype.closePanel = function (restore) {
+    if (restore && this.panel && this.panel.kind === 'donation' && this.panel.supportParent) {
+      var supportPanel = this.panel; this.panel = supportPanel.supportParent; this.renderPanel(supportPanel.supportReturnKey); return;
+    }
     if(root.FilmUpdateCenter)root.FilmUpdateCenter.dispose(this.panel);
     if (restore && root.CatalogManagementPanel && root.CatalogManagementPanel.back(this)) return;
     if (this.panel && /^(active-sites|site-management|update-center)$/.test(this.panel.kind) && this.app.siteManagement) this.app.siteManagement.cancel();
     if (!this.panel) return;
-    if((this.panel.kind==='update-center'||/^(tools|application-settings)$/.test(this.panel.kind)&&this.panel.settingsCategory==='updates')&&root.FilmRepositoryDiscovery)root.FilmRepositoryDiscovery.cancel(this.panel);
+    if((this.panel.kind==='update-center'||this.panel.kind==='tools'&&this.panel.settingsCategory==='updates')&&root.FilmRepositoryDiscovery)root.FilmRepositoryDiscovery.cancel(this.panel);
     var settings = this.experience.settings;
     if (settings && settings.beforeClose(restore)) return;
     if(this.panel.kind==='plugins'&&root.FilmPlugins.search)root.FilmPlugins.search.cancel();
@@ -1801,6 +2043,7 @@
     if (repositoriesChanged && this.screen && this.screen.kind === 'home') this.render(true);
     if (restore) this.focus(key || 'search-activate');
     if (settings) settings.afterClose();
+    this.warmup.start();
   };
   App.prototype.cycleFilter = function (key, delta) {
     var p = this.panel,
@@ -1819,9 +2062,11 @@
     this.renderPanel('filter-' + key);
   };
   App.prototype.renderPanel = function (focusKey) {
+    if (this.panel) this.warmup.stop();
     if(root.FilmUpdateCenter&&root.FilmUpdateCenter.route(this))return;
     if(this.panel&&this.panel.wizard&&root.FilmSetupWizard){root.FilmSetupWizard.attach(this.app);return;}
     document.getElementById('catalog-modal-card').classList.remove('fm-setup-discovery');
+    document.getElementById('catalog-modal-card').classList.remove('fm-donation-dialog');
     if(!this.panel||this.panel.kind!=='update-center')document.getElementById('catalog-modal').classList.remove('fm-update-center');
     if (this.experience.renderPanel(focusKey)) return;
     var self = this,
@@ -1832,6 +2077,9 @@
     host.setAttribute('data-panel-kind', p.kind);
     host.style.display = 'block';
     if(root.FilmUpdateCenter)root.FilmUpdateCenter.clear(box);else box.textContent = '';
+    box.classList.remove('fm-donation-dialog');
+    if(p.kind==='donation'&&root.FilmSupport){root.FilmSupport.draw(this,box);return;}
+    if(p.kind==='exit'&&root.FilmSupport)box.appendChild(root.FilmSupport.block(true));
     box.appendChild(
       node(
         'h2',
@@ -1842,19 +2090,15 @@
             ? tr('Güncellemeler')
           : p.kind === 'exit'
           ? 'Uygulamadan çıkılsın mı?'
-          : p.kind === 'tools'
-            ? 'Seçenekler'
-            : p.kind === 'about'
-              ? 'Hakkında'
-              : p.kind === 'site-addresses'
-                ? 'Site adresleri'
-              : p.kind === 'support'
-                ? 'Oynatma desteği'
-                : p.kind === 'episode-state'
-                  ? 'Bölüm seçenekleri'
-                  : p.kind === 'reset-series'
-                    ? 'Dizinin izleme kayıtları sıfırlansın mı?'
-                    : 'Katalog filtreleri'
+          : p.kind === 'about'
+            ? 'Hakkında'
+            : p.kind === 'support'
+              ? 'Oynatma desteği'
+              : p.kind === 'episode-state'
+                ? 'Bölüm seçenekleri'
+                : p.kind === 'reset-series'
+                  ? 'Dizinin izleme kayıtları sıfırlansın mı?'
+                  : 'Katalog filtreleri'
       )
     );
     if (p.kind === 'plugins') {
@@ -1975,120 +2219,6 @@
           'gold-button'
         )
       );
-    } else if (p.kind === 'site-addresses') {
-      var addressState = root.SiteAddresses.status();
-      box.appendChild(node('p', 'catalog-note', p.note || (addressState.pending
-        ? 'Yeni adresler hazır. Uygula, kayıtları koruyarak uygulamayı yeniden açar.'
-        : 'Adres listesi açılışta arka planda kontrol edilir. Erişilemezse kayıtlı adresler kullanılır.')));
-      box.appendChild(button(p.checking ? 'Kontrol ediliyor…' : 'Site adreslerini yenile', 'addresses-refresh', function () {
-        if (p.checking) return;
-        p.checking = true; p.note = '';
-        self.renderPanel('addresses-refresh');
-        root.SiteAddresses.refresh(true).then(function (state) {
-          if (self.panel !== p) return;
-          p.checking = false;
-          p.note = state.pending ? 'Yeni adresler hazır. Uygula, kayıtları koruyarak uygulamayı yeniden açar.' : 'Site adresleri güncel.';
-          self.renderPanel('addresses-refresh');
-        }, function () {
-          if (self.panel !== p) return;
-          p.checking = false; p.note = 'Adres listesi alınamadı veya kaydedilemedi. Mevcut adresler korunuyor.';
-          self.renderPanel('addresses-refresh');
-        });
-      }, 'filter-field'));
-      if (addressState.pending) box.appendChild(button('Adresleri uygula ve yeniden aç', 'addresses-apply', function () {
-        if (self.app.controller.content) return;
-        if (self.hub) self.hub.flush();
-        root.location.reload();
-      }, 'gold-button'));
-      root.SiteRegistry.sites.forEach(function (site) { box.appendChild(node('p', 'catalog-note', site.name + ' · ' + site.base)); });
-    } else if (p.kind === 'tools') {
-      if (root.SiteAddresses) box.appendChild(button('Site adresleri', 'tools-addresses', function () {
-        self.panel = { kind: 'site-addresses', returnKey: p.returnKey };
-        self.renderPanel('addresses-refresh');
-      }, 'filter-field'));
-      if (root.FilmI18n)
-        box.appendChild(
-          button(
-            'Uygulama ayarları',
-            'tools-settings',
-            function () {
-              self.panel = { kind: 'application-settings', returnKey: 'catalog-tools' };
-              self.renderPanel('settings-language');
-            },
-            'filter-field'
-          )
-        );
-      box.appendChild(
-        node(
-          'p',
-          'catalog-note',
-          'Film Merkezi · ' +
-            this.site.name +
-            ' ' +
-            root.AppInfo.version +
-            ' · Bu TV’de ' +
-            this.library.favorites().length +
-            '/200 kayıt'
-        )
-      );
-      box.appendChild(
-        button(
-          'Hakkında',
-          'tools-about',
-          function () {
-            self.panel = { kind: 'about', returnKey: p.returnKey };
-            self.renderPanel();
-          },
-          'filter-field'
-        )
-      );
-      box.appendChild(
-        button(
-          'Oynatma desteği',
-          'tools-support',
-          function () {
-            self.panel = { kind: 'support', returnKey: p.returnKey };
-            self.renderPanel();
-          },
-          'filter-field'
-        )
-      );
-      box.appendChild(
-        button(
-          'Takip ettiğim diziler',
-          'tools-following',
-          function () {
-            self.closePanel(false);
-            self.navigate('following');
-          },
-          'filter-field'
-        )
-      );
-      box.appendChild(
-        button(
-          'Katalog önbelleğini temizle',
-          'tools-cache',
-          function () {
-            self.cache.clear();
-            self.images.clear();
-            self.closePanel(true);
-            self.app.view.toast('Katalog önbelleği temizlendi. Listem ve izleme geçmişi korundu.');
-            self.retry();
-          },
-          'filter-field'
-        )
-      );
-      box.appendChild(
-        button(
-          'İzleme geçmişini temizle',
-          'tools-history',
-          function () {
-            self.panel = { kind: 'clear-history', returnKey: p.returnKey };
-            self.renderPanel();
-          },
-          'filter-field'
-        )
-      );
     } else if (p.kind === 'episode-state') {
       var savedEpisode = this.watchEntries().filter(function (e) {
           return e.contentId === p.episode.contentId;
@@ -2152,6 +2282,7 @@
         )
       );
     } else if (p.kind === 'about') {
+      if(root.FilmSupport)box.appendChild(button(root.FilmI18n&&root.FilmI18n.language()==='en'?'Support Film Merkezi':'Film Merkezi’ne destek ol','about-donation',function(){root.FilmSupport.open(self,'about-donation');},'filter-field'));
       box.appendChild(node('p', 'about-name', 'Film Merkezi · ' + root.AppInfo.version));
       if (root.FilmMetadataCredits) {
         var tmdbLogo = document.createElement('img');
@@ -2232,7 +2363,7 @@
           ? 'Kal'
           : p.kind === 'plugins'
             ? 'Geri'
-          : ['tools', 'about', 'support', 'site-addresses'].indexOf(p.kind) >= 0
+          : ['about', 'support'].indexOf(p.kind) >= 0
             ? 'Kapat'
             : 'Vazgeç',
         'panel-cancel',
@@ -2246,6 +2377,7 @@
     this.focus(focusKey || (p.kind === 'exit' ? 'panel-cancel' : this.visibleButtons(box)[0]));
   };
   App.prototype.openTools = function () {
+    if (this.app.liveUI && this.app.liveUI.preview) this.app.controller.stop('user');
     this.hideKeyboard(false);
     this.save();
     this.panel = { kind: 'tools', returnKey: 'catalog-tools' };
@@ -2285,6 +2417,7 @@
     if (best) this.focus(best);
   };
   App.prototype.key = function (event) {
+    if (root.FilmLiveUI && root.FilmLiveUI.key(event)) return;
     if (event.defaultPrevented || this.app.controller.content) return;
     if (this.hub && this.hub.identityRebuilding) { event.preventDefault(); return; }
     if (root.FilmRepositoryDiscovery && root.FilmRepositoryDiscovery.key(this, event)) return;

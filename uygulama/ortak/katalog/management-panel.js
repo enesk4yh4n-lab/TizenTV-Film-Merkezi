@@ -13,7 +13,6 @@
       if (p.working || m.busy()) return; p.working = true; p.notice = '';
       Promise.resolve().then(fn).then(function () { p.working = false; draw(key); }, function (e) { p.working = false; p.notice = e.message; p.errorReport = root.FilmErrorReporter && root.FilmErrorReporter.capture({scope:'update',stage:'package-operation',error:e}); draw(key); }); draw('panel-cancel');
     }
-    function open(kind, key, extra) { var child = { kind: kind, settingsParent: p, settingsReturnKey: key, returnKey: 'catalog-tools' }; Object.keys(extra || {}).forEach(function (k) { child[k] = extra[k]; }); a.panel = child; a.renderPanel(); }
     function restart() { if (m.busy() || a.app.controller.content) return; if (a.hub) a.hub.flush(); root.location.reload(); }
     function state(row) { return row.pending ? t('Hazır: ', 'Ready: ') + row.pending : row.updateState === 'available' ? t('Yeni: ', 'New: ') + row.available : row.updateState === 'current' ? t('Güncel', 'Up to date') : row.builtin ? t('Yerleşik', 'Built-in') : t('Kontrol edilmedi', 'Not checked'); }
     function repository(row) { var repo = m.plugins && m.plugins.state.repositories[row.repoId]; return row.builtin ? t('Uygulama paketi', 'Application bundle') : repo ? (repo.displayName || repo.name) + ' · ' + repo.url : t('Depo bulunamadı', 'Repository unavailable'); }

@@ -29,6 +29,7 @@
     this.gotoTime = 0;
     this.toastTimer = null;
     controller.on('open', function (content) {
+      self.clockTimezone = null;
       if (el('shell').style.display !== 'none') self.returnFocus = document.activeElement;
       el('shell').style.display = 'none';
       el('player-ui').style.display = 'block';
@@ -143,7 +144,7 @@
     el('transport').style.display = 'none';
     el('player-header').style.display = 'none';
     el('subtitle-layer').className = '';
-    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (!(root.ChainApp && root.ChainApp.liveUI && root.ChainApp.liveUI.preview && !root.ChainApp.liveUI.fullscreen) && document.activeElement && document.activeElement.blur) document.activeElement.blur();
   };
   View.prototype.close = function (result) {
     this.thumb.clear();
@@ -179,6 +180,30 @@
     this.toastTimer = setTimeout(function () {
       el('toast').style.display = 'none';
     }, 5000);
+  };
+  View.prototype.formatEndTime = function (date) {
+    if (this.clockTimezone == null) {
+      this.clockTimezone = '';
+      try {
+        if (root.tizen && root.tizen.time)
+          this.clockTimezone = root.tizen.time.getLocalTimezone() || '';
+      } catch (ignore) {}
+      if (!this.clockTimezone) {
+        try {
+          if (root.Intl && root.Intl.DateTimeFormat)
+            this.clockTimezone = root.Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        } catch (ignoreIntl) {}
+      }
+    }
+    // Old Tizen timezone data still applies winter UTC+2 to Istanbul.
+    // Turkey has used UTC+3 throughout the year since September 2016.
+    var istanbul =
+        (this.clockTimezone === 'Europe/Istanbul' || this.clockTimezone === 'Turkey') &&
+        date.getTime() >= Date.UTC(2016, 8, 7),
+      clock = istanbul ? new Date(date.getTime() + 3 * 60 * 60 * 1000) : date,
+      hours = istanbul ? clock.getUTCHours() : clock.getHours(),
+      minutes = istanbul ? clock.getUTCMinutes() : clock.getMinutes();
+    return ('0' + hours).slice(-2) + ':' + ('0' + minutes).slice(-2);
   };
   View.prototype.render = function (force) {
     var c = this.c,
@@ -230,7 +255,7 @@
       'aria-label',
       tr(c.content.type === 'episode' ? 'Sonraki bölüm' : 'Sonraki film')
     );
-    var seekable = c.ready && C.finite(c.duration) && c.duration > 0;
+    var seekable = !c.content.isLive && c.ready && C.finite(c.duration) && c.duration > 0;
     Array.prototype.forEach.call(
       document.querySelectorAll(
         '[data-command="timeline"],[data-command="rewind"],[data-command="forward"]'
@@ -250,19 +275,19 @@
       playButton.setAttribute('title', tr(playLabel));
     }
     text('elapsed', C.format(this.seekTarget === null ? c.position : this.seekTarget));
-    text('duration', c.snapshot.live ? 'CANLI' : C.format(c.duration || NaN));
+    text('duration', c.content.isLive || c.snapshot.live ? 'CANLI' : C.format(c.duration || NaN));
     text(
       'remaining',
-      c.duration ? '−' + C.format(Math.max(0, c.duration - c.position)) : 'Süre bilinmiyor'
+      c.content.isLive ? '' : c.duration ? '−' + C.format(Math.max(0, c.duration - c.position)) : 'Süre bilinmiyor'
     );
     var end =
-      c.duration && c.desiredPlay
+      !c.content.isLive && c.duration && c.desiredPlay
         ? new Date(now + ((c.duration - c.position) / (c.snapshot.rate || 1)) * 1000)
         : null;
     text(
       'estimated-end',
       end
-        ? 'Bitiş ≈ ' + ('0' + end.getHours()).slice(-2) + ':' + ('0' + end.getMinutes()).slice(-2)
+        ? 'Bitiş ≈ ' + this.formatEndTime(end)
         : ''
     );
     var target = this.seekTarget === null ? c.position : this.seekTarget,
@@ -467,6 +492,7 @@
     this.c.requestExit();
   };
   View.prototype.drawDialog = function (dialog) {
+    if (root.FilmSupport) root.FilmSupport.player(dialog, this.c.content);
     var self = this,
       container = el('dialog-actions');
     while (container.firstChild) container.removeChild(container.firstChild);

@@ -76,27 +76,80 @@
     if (!value || value.schemaVersion !== 1 || !Array.isArray(value.sites) || value.sites.length > 128) throw new Error('Site listesi geçersiz.');
     return value.sites.map(function (s) { if (!s || !/^[a-z][a-z0-9-]{0,63}$/.test(s.id) || seen[s.id] || !Array.isArray(s.modules) || !s.modules.length || s.modules.length > 20) throw new Error('Site kaydı geçersiz.'); seen[s.id] = true; s.modules.forEach(function (p) { if (!known[p] || !/\.js$/.test(p)) throw new Error('Site modülü eksik.'); }); return s.modules; });
   }
-  function policyHost(host) {
-    if (typeof host !== 'string') return '';
-    var marker = host.indexOf('{n}');
-    if (marker >= 0 && (host.lastIndexOf('{n}') !== marker || marker >= host.lastIndexOf('.'))) return '';
-    var sample = marker < 0 ? host : host.replace('{n}', '000000');
-    if (sample.length > 253 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(sample) || /^[0-9.]+$/.test(sample) || /(?:^|\.)(?:localhost|local)$/.test(sample) || sample.split('.').some(function (s) { return s.length > 63; })) return '';
-    return sample;
-  }
-  function policyMatch(host, pattern) {
-    if (!policyHost(host) || host.indexOf('{n}') >= 0) return false;
-    var wildcard = pattern.slice(0, 2) === '*.';
-    pattern = wildcard ? pattern.slice(2) : pattern;
-    if (!policyHost(pattern)) return false;
-    function exact(value) {
-      var marker = pattern.indexOf('{n}');
-      if (marker < 0) return value === pattern;
-      var prefix = pattern.slice(0, marker), suffix = pattern.slice(marker + 3), count = value.length - prefix.length - suffix.length;
-      return count >= 1 && count <= 6 && value.slice(0, prefix.length) === prefix && value.slice(value.length - suffix.length) === suffix && /^[0-9]+$/.test(value.substr(prefix.length, count));
+  // Bounded DNS tokens; matching is iterative, not a user-supplied regex.
+  function policyParts(host) {
+    if(typeof host!=='string'||host.length>1024)return null;
+    var parts=[],at=0,tokens=0,lastDot=host.lastIndexOf('.');
+    while(at<host.length){
+      if(host.charAt(at)!=='{'){var end=host.indexOf('{',at);if(end<0)end=host.length;parts.push({literal:host.slice(at,end)});at=end;continue;}
+      var close=host.indexOf('}',at),body=host.slice(at+1,close),range=/^(n|hex|a|label):([1-9][0-9]?)-([1-9][0-9]?)$/.exec(body),p;
+      if(close<0||++tokens>8)return null;
+      if(body==='n')p={kind:'n',min:1,max:6};
+      else if(range){p={kind:range[1],min:+range[2],max:+range[3]};if(p.min>p.max||p.max>63)return null;}
+      else if(/^[a-z][a-z0-9-]*(?:\|[a-z][a-z0-9-]*)+$/.test(body)){var choices=body.split('|');if(choices.length>16||choices.some(function(s){return s.length>63;}))return null;p={choices:choices};}
+      else return null;
+      if(at>lastDot&&!p.choices)return null;
+      parts.push(p);at=close+1;
     }
-    if (!wildcard) return exact(host);
-    for (var i = host.indexOf('.'); i >= 0; i = host.indexOf('.', i + 1)) if (exact(host.slice(i + 1))) return true;
+    function sample(max){return parts.map(function(p){return p.literal!==undefined?p.literal:p.choices?p.choices[0]:new Array((max?p.max:p.min)+1).join('a'===p.kind||'label'===p.kind?'a':'0');}).join('');}
+    if(!policyDNS(sample(false))||!policyDNS(sample(true)))return null;
+    return parts;
+  }
+  function policyDNS(host){return typeof host==='string'&&host.length<=253&&/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(host)&&!(/^[0-9.]+$/.test(host)||/(?:^|\.)(?:localhost|local)$/.test(host))&&!host.split('.').some(function(s){return s.length>63;});}
+  // Bounded DNS tokens; matching is iterative, not a user-supplied regex.
+  function policyParts(host) {
+    if(typeof host!=='string'||host.length>1024)return null;
+    var parts=[],at=0,tokens=0,lastDot=host.lastIndexOf('.');
+    while(at<host.length){
+      if(host.charAt(at)!=='{'){var end=host.indexOf('{',at);if(end<0)end=host.length;parts.push({literal:host.slice(at,end)});at=end;continue;}
+      var close=host.indexOf('}',at),body=host.slice(at+1,close),range=/^(n|hex|a|label):([1-9][0-9]?)-([1-9][0-9]?)$/.exec(body),p;
+      if(close<0||++tokens>8)return null;
+      if(body==='n')p={kind:'n',min:1,max:6};
+      else if(range){p={kind:range[1],min:+range[2],max:+range[3]};if(p.min>p.max||p.max>63)return null;}
+      else if(/^[a-z][a-z0-9-]*(?:\|[a-z][a-z0-9-]*)+$/.test(body)){var choices=body.split('|');if(choices.length>16||choices.some(function(s){return s.length>63;}))return null;p={choices:choices};}
+      else return null;
+      if(at>lastDot&&!p.choices)return null;
+      parts.push(p);at=close+1;
+    }
+    function sample(max){return parts.map(function(p){return p.literal!==undefined?p.literal:p.choices?p.choices[0]:new Array((max?p.max:p.min)+1).join('a'===p.kind||'label'===p.kind?'a':'0');}).join('');}
+    if(!policyDNS(sample(false))||!policyDNS(sample(true)))return null;
+    return parts;
+  }
+  function policyDNS(host){return typeof host==='string'&&host.length<=253&&/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(host)&&!(/^[0-9.]+$/.test(host)||/(?:^|\.)(?:localhost|local)$/.test(host))&&!host.split('.').some(function(s){return s.length>63;});}
+  // Bounded DNS tokens; matching is iterative, not a user-supplied regex.
+  function policyParts(host) {
+    if(typeof host!=='string'||host.length>1024)return null;
+    var parts=[],at=0,tokens=0,lastDot=host.lastIndexOf('.');
+    while(at<host.length){
+      if(host.charAt(at)!=='{'){var end=host.indexOf('{',at);if(end<0)end=host.length;parts.push({literal:host.slice(at,end)});at=end;continue;}
+      var close=host.indexOf('}',at),body=host.slice(at+1,close),range=/^(n|hex|a|label):([1-9][0-9]?)-([1-9][0-9]?)$/.exec(body),p;
+      if(close<0||++tokens>8)return null;
+      if(body==='n')p={kind:'n',min:1,max:6};
+      else if(range){p={kind:range[1],min:+range[2],max:+range[3]};if(p.min>p.max||p.max>63)return null;}
+      else if(/^[a-z][a-z0-9-]*(?:\|[a-z][a-z0-9-]*)+$/.test(body)){var choices=body.split('|');if(choices.length>16||choices.some(function(s){return s.length>63;}))return null;p={choices:choices};}
+      else return null;
+      if(at>lastDot&&!p.choices)return null;
+      parts.push(p);at=close+1;
+    }
+    function sample(max){return parts.map(function(p){return p.literal!==undefined?p.literal:p.choices?p.choices[0]:new Array((max?p.max:p.min)+1).join('a'===p.kind||'label'===p.kind?'a':'0');}).join('');}
+    if(!policyDNS(sample(false))||!policyDNS(sample(true)))return null;
+    return parts;
+  }
+  function policyDNS(host){return typeof host==='string'&&host.length<=253&&/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(host)&&!(/^[0-9.]+$/.test(host)||/(?:^|\.)(?:localhost|local)$/.test(host))&&!host.split('.').some(function(s){return s.length>63;});}
+  function policyHost(host){return policyParts(host)?host:'';}
+  function policyMatch(host,pattern){
+    if(!policyDNS(host)||typeof pattern!=='string')return false;
+    var wildcard=pattern.slice(0,2)==='*.',parts=policyParts(wildcard?pattern.slice(2):pattern);
+    if(!parts)return false;
+    function exact(value){
+      var states=[0];parts.forEach(function(p){var next={},i,j,k,s,allowed=p.kind==='n'?'0123456789':p.kind==='hex'?'0123456789abcdef':p.kind==='a'?'abcdefghijklmnopqrstuvwxyz0123456789':'abcdefghijklmnopqrstuvwxyz0123456789-';
+        for(i=0;i<states.length;i++){s=states[i];if(p.literal!==undefined){if(value.substr(s,p.literal.length)===p.literal)next[s+p.literal.length]=true;}
+          else if(p.choices){for(j=0;j<p.choices.length;j++)if(value.substr(s,p.choices[j].length)===p.choices[j])next[s+p.choices[j].length]=true;}
+          else for(k=1;k<=p.max&&s+k<=value.length;k++){if(allowed.indexOf(value.charAt(s+k-1))<0)break;if(k>=p.min)next[s+k]=true;}
+        }states=Object.keys(next).map(function(n){return +n;});});return states.indexOf(value.length)>=0;
+    }
+    if(!wildcard)return exact(host);
+    for(var i=host.indexOf('.');i>=0;i=host.indexOf('.',i+1))if(exact(host.slice(i+1)))return true;
     return false;
   }
   function networkPolicy(text) {

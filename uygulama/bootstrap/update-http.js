@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var embed = null, loading = null, enabled = true, ready = false, nextId = 0;
-  var jobs = {}, queue = [], active = 0, origins = [], allOrigins = [], configured = false, repositories = {}, repositoryTrust = false, originLimit = 128;
+  var jobs = {}, queue = [], active = 0, backgroundActive = 0, origins = [], allOrigins = [], configured = false, repositories = {}, repositoryTrust = false, originLimit = 128, userLists = {};
   function rebuildOrigins() { allOrigins = origins.slice(); Object.keys(repositories).forEach(function (id) { var policies = repositories[id].policies; Object.keys(policies).forEach(function (key) { policies[key].forEach(function (origin) { if (allOrigins.indexOf(origin) < 0) allOrigins.push(origin); }); }); }); }
   function fault(stage, message, code) { var e = new Error(message); e.stage = stage; e.code = code || 0; e.unavailable = e.nativeUnavailable = stage === 'unavailable'; return e; }
   function hasNaCl() { return !!(root.tizen && root.navigator && root.navigator.mimeTypes && root.navigator.mimeTypes['application/x-nacl']); }
@@ -25,11 +25,16 @@
       return hostAllowed(u.hostname);
     } catch (ignore) { return false; }
   }
+  function userHost(host){if(root.FilmUpdateVerify.policyMatch(host,host))return true;var p=host.split('.');return p.length===4&&p.every(function(n){return /^(?:0|[1-9][0-9]{0,2})$/.test(n)&&+n<=255;})&&+p[0]!==0&&+p[0]!==10&&+p[0]!==127&&+p[0]<224&&!(+p[0]===169&&+p[1]===254)&&!(+p[0]===172&&+p[1]>=16&&+p[1]<=31)&&!(+p[0]===192&&+p[1]===168)&&!(+p[0]===100&&+p[1]>=64&&+p[1]<=127)&&!(+p[0]===198&&(+p[1]===18||+p[1]===19));}
+  function userAllowed(value){try{var u=new root.URL(value);return /^https?:$/.test(u.protocol)&&!u.username&&!u.password&&!u.hash&&userHost(u.hostname)&&!/[\r\n\t \\]/.test(value);}catch(ignore){return false;}}
+  var packageAuthorizer = null;
+  function jobAllowed(job,value){return job.userList?!!userLists[job.userList]&&!job.repositoryId&&!job.pluginId&&userAllowed(value):job.repositoryId||job.pluginId?scopeAllowed(job,value):allowed(value);}
   function scopeAllowed(job, value) {
     if (!job.repositoryId && !job.pluginId) return true;
     var r = repositories[job.repositoryId], policies = r && r.policies[job.pluginId], u;
     try { u = new root.URL(value); } catch (ignore) { return false; }
-    return !!policies && policies.some(function (origin) { return root.FilmUpdateVerify.policyMatch(u.hostname, origin.slice(8)); });
+    if (!policies || !packageAuthorizer || u.protocol !== 'https:' || u.username || u.password || u.port && u.port !== '443' || u.hash || /[\r\n\t \\]/.test(value)) return false;
+    try { return packageAuthorizer(job.repositoryId, job.pluginId, value) === true; } catch (ignore) { return false; }
   }
   function textAllowed(value) {
     if (!allowed(value)) return false;
@@ -77,11 +82,16 @@
     while (queue.length) {
       var index = -1, i;
       for (i = 0; i < queue.length; i++) if (queue[i].control || queue[i].configure) { index = i; break; }
-      if (index < 0) { if (active >= 2) return; index = 0; }
+      if (index < 0) {
+        if (active >= 2) return;
+        for(i=0;i<queue.length;i++)if(!queue[i].background){index=i;break;}
+        if(index<0){if(backgroundActive>=1)return;index=0;}
+      }
       var job = queue.splice(index, 1)[0]; if (job.done) continue;
+      if (!job.control && !job.configure && (!jobAllowed(job, job.url) || job.referer && !jobAllowed(job, job.referer) || job.headers.Origin && !jobAllowed(job, job.headers.Origin))) { job.finish(fault('validation', 'Core network permission denied')); continue; }
       if (job.control && !repositoryTrust) { job.finish(fault('unavailable', 'Eklenti depoları için WGT 1.4.0 veya sonrası gerekli.')); continue; }
-      job.running = true; job.counted = !job.control && !job.configure; if (job.counted) { active++; job.begin(); }
-      try { var message = job.control || (job.configure ? { kind: 'configure', policy: job.policy, signature: job.signature } : { kind: 'request', url: job.url, referer: job.referer, binary: job.binary, byteLimit: job.limit, repositoryId: job.repositoryId, pluginId: job.pluginId, method: job.method, body: job.body, headers: job.headers }); message.id = job.id; embed.postMessage(message); } catch (ignore) { job.finish(fault('unavailable', 'Native TLS isteği gönderilemedi.')); }
+      job.running = true; job.counted = !job.control && !job.configure; if (job.counted) { active++;if(job.background)backgroundActive++;job.begin(); }
+      try { var message = job.control || (job.configure ? { kind: 'configure', policy: job.policy, signature: job.signature } : { kind: 'request', url: job.url, referer: job.referer, binary: job.binary, byteLimit: job.limit, userList: job.userList, repositoryId: job.repositoryId, pluginId: job.pluginId, method: job.method, body: job.body, headers: job.headers }); message.id = job.id; embed.postMessage(message); } catch (ignore) { job.finish(fault('unavailable', 'Native TLS isteği gönderilemedi.')); }
     }
   }
   function request(url, referer, options) {
@@ -89,15 +99,16 @@
     var promise = new Promise(function (resolve, reject) {
       var id = ++nextId, done = false, timer, firstTimer, deadline = Math.min(options.deadline || Infinity, Date.now() + (options.timeoutMs || options.timeout || 20000));
       job = { id: id, url: url, referer: referer || '', configure: !!options.configure, policy: options.policy, signature: options.signature, binary: !!options.binary, limit: options.byteLimit || (options.binary ? 8 * 1024 * 1024 : 2 * 1024 * 1024), method: options.method || 'GET', body: options.body || '', headers: {}, rangeStart: options.rangeStart, rangeEnd: options.rangeEnd, progress: options.onprogress, redirects: 0, running: false, done: false };
-      job.control = options.control || null; job.repositoryId = options.repositoryId || ""; job.pluginId = options.pluginId || "";
-      function release() { if (job.running) { if (job.counted) active--; job.running = false; } }
+      job.control = options.control || null; job.repositoryId = options.repositoryId || ""; job.pluginId = options.pluginId || "";job.userList=options.userList||"";
+      job.background=options.kind==='logo';
+      function release() { if (job.running) { if (job.counted) {active--;if(job.background)backgroundActive--;}job.running = false; } }
       function finish(e, value) { if (done) return; done = job.done = true; clearTimeout(timer); clearTimeout(firstTimer); delete jobs[id]; var i = queue.indexOf(job); if (i >= 0) queue.splice(i, 1); if (e && job.running && ready && embed) try { embed.postMessage({ kind: 'cancel', id: id }); } catch (ignore) {} release(); job.progress = null; if (e) reject(e); else resolve(value); pump(); }
       job.firstByte = function () { clearTimeout(firstTimer); };
       job.begin = function () { clearTimeout(firstTimer); if (options.firstByteTimeoutMs) firstTimer = setTimeout(function () { finish(fault('timeout', 'Native TLS ilk veri zaman aşımı.')); }, Math.min(options.firstByteTimeoutMs, Math.max(1, deadline - Date.now()))); };
       job.finish = finish;
-      job.redirect = function (m) { var target; try { target = new root.URL(m.location, job.url).href; } catch (ignore) {} if (++job.redirects > 3 || !target || !allowed(target) || !scopeAllowed(job, target)) { finish(fault('redirect', 'TLS yönlendirmesi izinli değil.')); return; } if (m.status === 303 || (m.status === 301 || m.status === 302) && job.method === 'POST') { job.method = 'GET'; job.body = ''; delete job.headers['Content-Type']; } job.url = target; release(); queue.push(job); pump(); };
+      job.redirect = function (m) { var target; try { target = new root.URL(m.location, job.url).href; } catch (ignore) {} if (++job.redirects > 3 || !target || !jobAllowed(job,target)) { finish(fault('redirect', 'TLS yönlendirmesi izinli değil.')); return; } if (m.status === 303 || (m.status === 301 || m.status === 302) && job.method === 'POST') { job.method = 'GET'; job.body = ''; delete job.headers['Content-Type']; } job.url = target; release(); queue.push(job); pump(); };
       cancel = function () { var e = fault('cancel', 'İptal edildi'); e.cancelled = true; finish(e); };
-      if (!job.configure && !job.control && (!allowed(url) || !scopeAllowed(job, url) || job.referer && (!allowed(job.referer) || !scopeAllowed(job, job.referer)))) { finish(fault('validation', 'TLS adresi imzalı izin listesinde yok.')); return; }
+      if (!job.configure && !job.control && (!jobAllowed(job,url) || job.referer && !jobAllowed(job,job.referer))) { finish(fault('validation', 'TLS adresi imzalı izin listesinde yok.')); return; }
       if (job.limit < 1 || job.limit > (job.binary ? 32 : 2) * 1024 * 1024 || job.limit % 1 || queue.length >= 32) { finish(fault('validation', 'TLS istek sınırı geçersiz.')); return; }
       Object.keys(options.headers || {}).forEach(function (name) { var normalized = { range: 'Range', origin: 'Origin', 'content-type': 'Content-Type', 'x-requested-with': 'X-Requested-With', 'user-agent': 'User-Agent' }[name.toLowerCase()]; if (normalized) { if (normalized === 'Origin' && !scopeAllowed(job, options.headers[name])) throw fault('validation', 'Package Origin denied'); job.headers[normalized] = options.headers[name]; } });
       if (options.rangeEnd > options.rangeStart) job.headers.Range = 'bytes=' + options.rangeStart + '-' + (options.rangeEnd - 1);
@@ -124,6 +135,14 @@
     return control({ kind: 'repository-policy', repositoryId: id, pluginId: pluginId, policy: text, signature: signature }).then(function () { r.policies[pluginId] = parsed; rebuildOrigins(); });
   }
   function removeRepository(id) { return control({ kind: 'repository-remove', repositoryId: id }).then(function () { delete repositories[id]; rebuildOrigins(); }); }
-  root.FilmNativeTLS = { capabilities: function () { return { maxOrigins: originLimit }; }, supported: supported, allowed: allowed, textAllowed: textAllowed, configure: configure, request: request, registerRepository: registerRepository, configureRepository: configureRepository, removeRepository: removeRepository };
+  function requestIPTV(id,url,referer,options){
+    var running=null,cancelled=false,opened=userLists[id];
+    if(!/^[a-z0-9-]{1,64}$/.test(id)||!userAllowed(url))return {promise:Promise.reject(fault('validation','Invalid user IPTV context')),cancel:function(){}};
+    if(!opened){opened=control({kind:'user-iptv',userList:id,url:url});userLists[id]=opened;opened.then(function(){},function(){if(userLists[id]===opened)delete userLists[id];});}
+    var promise=opened.then(function(){if(cancelled){var e=fault('cancel','Cancelled');e.cancelled=true;throw e;}var opts={};Object.keys(options||{}).forEach(function(k){opts[k]=options[k];});if(typeof opts.deadline==='function')opts.deadline=opts.deadline();opts.userList=id;opts.repositoryId='';opts.pluginId='';running=request(url,referer||'',opts);return running.promise;});
+    return {promise:promise,cancel:function(){cancelled=true;if(running)running.cancel();}};
+  }
+  function closeIPTV(id){Object.keys(jobs).forEach(function(key){if(jobs[key].userList===id){var e=fault('cancel','User list closed');e.cancelled=true;jobs[key].finish(e);}});delete userLists[id];return control({kind:'user-iptv-close',userList:id});}
+  root.FilmNativeTLS = { setPackageAuthorizer: function (fn) { if (typeof fn !== 'function') throw fault('validation', 'Core authorizer required'); packageAuthorizer = fn; }, requestIPTV:requestIPTV,closeIPTV:closeIPTV, capabilities: function () { return { maxOrigins: originLimit, coreManagedNetwork: true }; }, supported: supported, allowed: allowed, textAllowed: textAllowed, configure: configure, request: request, registerRepository: registerRepository, configureRepository: configureRepository, removeRepository: removeRepository };
   root.FilmUpdateHttp = { supported: supported, allowed: allowed, request: request };
 })(window);

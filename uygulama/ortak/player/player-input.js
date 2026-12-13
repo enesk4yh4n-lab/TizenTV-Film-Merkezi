@@ -8,11 +8,12 @@
  Input.prototype.register = function () {
   try {
    if (!root.tizen || !root.tizen.tvinputdevice) return;
-   var api = root.tizen.tvinputdevice, allowed = ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaRewind', 'MediaFastForward', 'MediaTrackNext', 'MediaTrackPrevious'];
-   api.getSupportedKeys().forEach(function (key) { if (allowed.indexOf(key.name) >= 0) { try { api.registerKey(key.name); } catch (ignore) {} } });
+   var api = root.tizen.tvinputdevice, allowed = ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaRewind', 'MediaFastForward', 'MediaTrackNext', 'MediaTrackPrevious', 'ChannelUp', 'ChannelDown', 'PreviousChannel'];
+   api.getSupportedKeys().forEach(function (key) { if (allowed.indexOf(key.name) >= 0 || /^[0-9]$/.test(key.name)) { try { api.registerKey(key.name); } catch (ignore) {} } });
   } catch (e) { this.controller.log('Medya tuşları kaydedilemedi: ' + e.name); }
  };
  Input.prototype.keydown = function (event) {
+  if (root.FilmLiveUI && root.FilmLiveUI.key(event)) return;
   var code = event.keyCode || event.which, c = this.controller, v = this.view, now = Date.now(), first = !this.held[code];
   // Long Back/Exit and system volume keys stay with the TV.
   if (code === 10182 || [447, 448, 449].indexOf(code) >= 0) return;

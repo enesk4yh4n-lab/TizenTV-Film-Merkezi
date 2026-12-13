@@ -176,6 +176,10 @@
       var scopedTask = root.FilmNativeTLS.request(url, options.referer || '', nativeOptions);
       return { promise: scopedTask.promise.then(function (response) { if (options.binary && htmlResponse(response, options.kind)) throw error('Media URL returned HTML'); return response; }), cancel: scopedTask.cancel };
     }
+    if(options.userList&&root.FilmNativeTLS&&root.FilmNativeTLS.requestIPTV&&root.FilmNativeTLS.supported()){
+      var userTask=root.FilmNativeTLS.requestIPTV(options.userList,url,options.referer||'',options);
+      return {promise:userTask.promise.then(function(response){if(options.binary&&htmlResponse(response,options.kind))throw error('Media URL returned HTML');return response;}),cancel:userTask.cancel};
+    }
     var policy = options.policy || {},
       current = null,
       done = false,

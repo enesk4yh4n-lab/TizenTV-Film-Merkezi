@@ -4,11 +4,9 @@ Samsung Tizen TV’ler için ücretsiz ve açık kaynaklı bir **medya merkezi**
 
 **2.x yapısı:** Site ve çözümleyiciler kullanıcının seçtiği depolardan ayrı paketler olarak kurulur. WGT hazır site veya önceden seçili depo içermez.
 
-## Son güncelleme · Çekirdek 2.1.27
+## Son güncelleme · WGT 3.0.0 / Çekirdek 2.2.0
 
-**Beğendiysen Destek ol** penceresi ve QR kod eklendi. Yeni çekirdek için daha yeni WGT gerektiğinde gerekli sürüm ve kurulum bilgisi gösterilir; mevcut uyumlu çekirdek korunur.
-
-Mevcut **WGT 2.0.3** üzerinden güncelleyebilirsiniz. [IPTV kullanımı](docs/IPTV.md) · [Ayrıntılı sürüm notları](CHANGELOG.md).
+CANLI/IPTV alanı, kaynak yönetimi ve önbellek geliştirildi. Güncelleme/kurtarma akışı ve ağ altyapısı yenilendi. **Yeni çekirdek için WGT 3.0.0 kurun.** Eski WGT 2.0.3 uyumlu son çekirdek 2.1.27 ile devam eder. [Ayrıntılı sürüm notları](CHANGELOG.md).
 
 ## Özellikler
 
@@ -30,7 +28,7 @@ Mevcut **WGT 2.0.3** üzerinden güncelleyebilirsiniz. [IPTV kullanımı](docs/I
 
 ## Kurulum
 
-Güncel paket: **[Film Merkezi TV 2.0.3 public WGT](Film-Merkezi-TV-2.0.3-public.wgt)**. Apps2Samsung ile kurabilirsiniz. [Release dosyaları](https://github.com/enesk4yh4n-lab/TizenTV-Film-Merkezi/releases/latest) ve [SHA-256 özeti](SHA256SUMS.txt). Kullanım sırasında bilgisayar veya yerel sunucu gerekmez.
+Güncel paket: **[Film Merkezi TV 3.0.0 public WGT](Film-Merkezi-TV-3.0.0-public.wgt)**. Apps2Samsung ile kurabilirsiniz. [Release dosyaları](https://github.com/enesk4yh4n-lab/TizenTV-Film-Merkezi/releases/latest) ve [SHA-256 özeti](SHA256SUMS.txt). Kullanım sırasında bilgisayar veya yerel sunucu gerekmez.
 
 - [Ekran görüntülü TV’ye kurulum kılavuzu](docs/KURULUM.md)
 - [Ekran görüntülü depo ve eklenti kurulum kılavuzu](docs/DEPO_EKLEME.md)

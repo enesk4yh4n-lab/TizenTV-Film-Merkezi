@@ -1,1 +1,2 @@
-8e91d259eab9c8b2cbe107b9ebcd04791bca6c2835eb68d47ae15d88da639bd2  Film-Merkezi-TV-2.0.3-public.wgt
+0f028a3dba5fc9c887d0746f9dba08673d8a7704d7f5dc73d54d24e0a73316a3  Film-Merkezi-TV-3.0.0-public.wgt
+26ff2c84030b5482db30f28b7c6ff7d06f402d3a21c4338a6e75fd432cf9c0fb  Film-Merkezi-Kaynak-3.0.0.zip

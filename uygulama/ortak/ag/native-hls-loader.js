@@ -129,6 +129,7 @@
               : context.responseType === 'arraybuffer'
                 ? context.type || 'fragment'
                 : 'playlist',
+          userList: options.userList,
           policy: options.policy,
           referer: options.referer,
           rangeStart: range ? context.rangeStart || 0 : undefined,

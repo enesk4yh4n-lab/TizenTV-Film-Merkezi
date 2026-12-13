@@ -1,4 +1,4 @@
-/* Opt-in startup contract for a future WGT adapter. Loading this file does nothing. */
+/* Opt-in startup update and compatibility contract. Loading this file does nothing. */
 (function (root) {
   'use strict';
   var KEY = 'filmmerkezi.first-run-core-handoff.v1';
@@ -36,12 +36,13 @@
   Service.prototype.start = function (options) {
     if (this.task) return this.task;
     var self = this;
-    /* Caller must explicitly opt in AND identify an incomplete first installation. */
-    if (!options || options.enabled !== true || options.firstInstall !== true) return Promise.resolve({ action: 'continue', reason: 'inactive' });
+    /* Completed setups opt in only to the bounded compatibility check, never auto-install. */
+    if (!options || options.enabled !== true || options.firstInstall !== true && options.requirementOnly !== true) return Promise.resolve({ action: 'continue', reason: 'inactive' });
     /* Older WGT adapters cannot render a restart choice. New adapters opt in. */
     this.manualRestart = options.manualRestart === true;
     this.showRequirement = options.showRequirement === true;
-    this.task = this.resume().then(function (result) { return result || self.attempt(); });
+    this.requirementOnly = options.requirementOnly === true;
+    this.task = this.requirementOnly ? this.attempt() : this.resume().then(function (result) { return result || self.attempt(); });
     return this.task;
   };
   Service.prototype.resume = function () {
@@ -67,11 +68,21 @@
     var self = this, core = this.core, pointer, markerWritten = false;
     function idle() { if (!core || core.busy || core.checking || core.blocked || core.app && core.app.controller.content) throw Error('Startup core update unavailable or busy'); }
     return Promise.resolve().then(function () {
-      idle(); self.emit('checking'); return core.check();
+      idle(); self.emit('checking');
+      if(!self.requirementOnly)return core.check();
+      return new Promise(function(resolve){
+        var settled=false,timer=root.setTimeout(function(){if(settled)return;settled=true;core.prebootCheckedAt=0;try{if(core.cancel)core.cancel();}catch(ignore){}resolve(null);},4000);
+        function finish(value){if(settled)return;settled=true;root.clearTimeout(timer);core.prebootCheckedAt=value?Date.now():0;resolve(value);}
+        Promise.resolve().then(function(){return core.check();}).then(finish,function(){finish(null);});
+      });
     }).then(function (status) {
-      if (!status.available && self.showRequirement && status.requirement && status.requirement.kind === 'app') {
+      if(!status){self.emit('ready');return {action:'continue',reason:'compatibility-check-unavailable'};}
+      var requirementKey=status.requirement&&('app|'+(status.requirement.version||status.requirement.message||'')),muted=false;
+      if(requirementKey){try{var raw=root.localStorage&&root.localStorage.getItem('filmmerkezi.wgt-notice.v1'),pref=raw&&raw.length<=2048&&JSON.parse(raw);muted=!!(pref&&pref.version===1&&pref.key===requirementKey);}catch(ignore){}}
+      if ((!status.available||self.requirementOnly) && self.showRequirement && status.requirement && status.requirement.kind === 'app'&&!muted) {
         return new Promise(function (resolve) { self.waiter = resolve; self.emit('requirement', null, status.requirement); });
       }
+      if(self.requirementOnly){self.emit('ready');return {action:'continue',reason:'compatibility-checked'};}
       if (!status.available) { self.emit('ready'); return { action: 'continue', reason: 'current' }; }
       pointer = core.found;
       if (!pointer || !/^[a-f0-9]{64}$/.test(pointer.manifestSha256)) throw Error('Startup update pointer invalid');
@@ -100,6 +111,7 @@
         self.emit('reload'); return { action: 'reload', reason: 'updated', version: status.available };
       });
     }).catch(function (error) {
+      if(self.requirementOnly){core.prebootCheckedAt=0;self.emit('ready');return {action:'continue',reason:'compatibility-check-unavailable'};}
       if (markerWritten) { try { self.storage.removeItem(KEY); } catch (ignore) {} }
       /* A stale signed feed must not prevent loading a locally verified installed core.
          The updater still rejects that feed and never changes its stored revision. */

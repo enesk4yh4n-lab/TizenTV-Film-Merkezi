@@ -16,8 +16,10 @@
     var latest = index && index.plugins.filter(function (item) { return item.id === id; })[0];
     if (!latest || !this.plugins.selectInstallation) return { item: latest };
     var current = this.core.status().current;
-    return { item: S.choices(index, id).filter(function (item) { return !S.compatibility(item, config, current); })[0],
-      requirement: (!installed || S.compare(latest.version, installed.version) > 0) && S.compatibility(latest, config, current) };
+    var compatible = S.choices(index, id).filter(function (item) { return !S.compatibility(item, config, current); })[0],
+      requirement = (!installed || S.compare(latest.version, installed.version) > 0) && S.compatibility(latest, config, current);
+    if (requirement) { requirement.compatibleVersion = compatible && compatible.version || ''; requirement.installedVersion = installed && installed.version || ''; requirement.latestVersion = latest.version; }
+    return { item: compatible, requirement: requirement };
   };
   Manager.prototype.rows = function () {
     var self = this, rows = [], manager = this.plugins;

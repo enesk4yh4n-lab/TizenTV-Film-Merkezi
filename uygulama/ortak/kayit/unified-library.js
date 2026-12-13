@@ -68,6 +68,7 @@
       pageUrl: u.href,
       title: U.clean(card.title).slice(0, 300),
       poster: U.url(card.poster, card.pageUrl),
+      contentSafety: root.ContentSafety && root.ContentSafety.mark(card),
       year: I.year(card.year),
       imdbId: I.imdb(card.imdbId || card.imdbUrl)
     };
@@ -75,6 +76,13 @@
     var catalogSection=root.CatalogSections&&root.CatalogSections.classify(card);
     if(catalogSection)v.catalogSection=catalogSection;
     else if(card.catalogSection==='general')v.catalogSection='general';
+    if(catalogSection==='live'){
+      v.isLive=true;
+      if(card.liveKind==='channel'||card.liveKind==='event')v.liveKind=card.liveKind;
+      if(card.liveCategory)v.liveCategory=U.clean(card.liveCategory).slice(0,100);
+      if(card.liveSource)v.liveSource=U.clean(card.liveSource).slice(0,100);
+      if(card.description)v.description=U.clean(card.description).slice(0,600);
+    }
     if (card.posterLarge) v.posterLarge = U.url(card.posterLarge, card.pageUrl);
     if (I.reference(card)) v.metadataRef = I.reference(card);
     v.rawTitle = U.clean(card.rawTitle || card.title).slice(0, 300);
@@ -672,6 +680,7 @@
       g = null,
       keys = this.merging ? I.keys(v) : [],
       parent = null,
+      matches = [],
       movedEpisode = null,
       conflict = false,
       detachedFavorite = null;
@@ -748,13 +757,8 @@
           }
         });
       });
-      var matches = I.select(v, candidates);
-      if (matches.length) {
-        g = matches[0];
-        matches.slice(1).forEach(function (peer) {
-          g = self.merge(g, peer);
-        });
-      }
+      matches = I.select(v, candidates);
+      if (matches.length) g = matches[0];
     }
     if (!g && old) g = old;
     if (!g) {
@@ -777,6 +781,11 @@
       });
     else g.variants.push(v);
     I.invalidate(previous);
+    // The arriving variant can supply both names missing from the older groups.
+    // Keep that evidence available to merge's compatibility check.
+    matches.slice(1).forEach(function (peer) {
+      if (self.data.items[peer.id]) g = self.merge(g, peer);
+    });
     ['title', 'originalTitle', 'poster', 'year', 'language', 'imdb'].forEach(function (k) {
       if (!g[k] && v[k]) g[k] = v[k];
     });
@@ -1475,10 +1484,43 @@
       });
     });
   };
+  // Cache eviction may remove redirects before a search finishes. Retire an old
+  // projection only when a single visible card represents every one of its sources.
+  function removeCoveredCards(cards) {
+    var bySource = map(), sources = [], owners = [], result = [], emitted = map();
+    cards.forEach(function (card, i) {
+      var ids = [], members = map();
+      (card.variants || [card]).forEach(function (v) {
+        var id = v.contentId;
+        if (!id || members[id]) return;
+        ids.push(id);
+        members[id] = true;
+        (bySource[id] || (bySource[id] = [])).push(i);
+      });
+      sources.push({ ids: ids, members: members });
+    });
+    sources.forEach(function (row, i) {
+      var owner = i, candidates = null;
+      row.ids.forEach(function (id) {
+        if (!candidates || bySource[id].length < candidates.length) candidates = bySource[id];
+      });
+      (candidates || []).forEach(function (j) {
+        var size = sources[j].ids.length, best = sources[owner].ids.length;
+        if (size < best || (size === best && j >= owner)) return;
+        if (row.ids.every(function (id) { return sources[j].members[id]; })) owner = j;
+      });
+      owners[i] = owner;
+    });
+    owners.forEach(function (owner) {
+      if (!emitted[owner]) { emitted[owner] = true; result.push(cards[owner]); }
+    });
+    return result;
+  }
   ResultSet.prototype.snapshot = function (hub, projected) {
     var self = this,
       out = [],
       seen = map(),
+      sourceOwners = map(), overlap = false,
       old = this.ids.slice();
     old.forEach(function (id) {
       var prior = self.cards[id],
@@ -1487,13 +1529,15 @@
       var canonical = current.contentId;
       self.cards[canonical] = current;
       (current.variants || []).forEach(function (v) {
-        self.aliases[v.contentId] = canonical;
+        if (self.merging && sourceOwners[v.contentId] && sourceOwners[v.contentId] !== canonical) overlap = true;
+        sourceOwners[v.contentId] = canonical;
       });
       if (!seen[canonical]) {
         seen[canonical] = true;
         out.push(current);
       }
     });
+    if (overlap) out = removeCoveredCards(out);
     this.ids = [];
     this.cards = map();
     this.aliases = map();

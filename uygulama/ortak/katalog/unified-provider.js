@@ -170,6 +170,7 @@
     if (!this.clients[site.id]) {
       var value = new site.Provider(this.cache),
         identity = { active: '', value: null };
+      if (root.CatalogRuntime) value = root.CatalogRuntime.cachedProvider(value, site, this.cache);
       capture(value, this.queue, identity, false, site);
       this.clients[site.id] = { provider: value, identity: identity };
     }
@@ -245,6 +246,7 @@
           if (e) reject(e);
           else try {
             var result = detailOperation ? root.ContentIdentity.attachDetail(v, identityClient.identity.value) : v;
+            if (detailOperation && result && root.ContentSafety) root.ContentSafety.learn(result);
             if (identityOnly && result) {
               delete result.episodes;
               delete result.seasons;
@@ -435,7 +437,7 @@
       token = this.begin(),
       sites = root.SiteRegistry.sites.filter(function (s) {
         return (
-          !s.virtual && (!query.section || root.CatalogSections.supported(s,query.section)) && (!query.quickQueries || !!query.quickQueries[s.id]) && (!query.type || !s.contentTypes || s.contentTypes.indexOf(query.type) >= 0)
+          !s.virtual && root.CatalogRuntime.supportsList(s, query) && (!query.quickQueries || !!query.quickQueries[s.id])
         );
       }),
       loadErrors = root.SiteRegistry.errors || [],
@@ -494,7 +496,8 @@
         snapshotRevision = self.hub.revision;
         snapshotIdCount = ids.length;
       }
-      var cards = remote ? remote.filter(snapshotCards, remoteSession.selected) : snapshotCards,
+      var visibleCards = root.ContentSafety ? root.ContentSafety.filter(snapshotCards) : snapshotCards;
+      var cards = remote ? remote.filter(visibleCards, remoteSession.selected) : visibleCards,
         cursor = {},
         hasNext = false;
       Object.keys(results).forEach(function (id) {
@@ -552,11 +555,13 @@
       // Progress-only publications do not change the catalog's data revision.
       // The generation and count also distinguish a new collection/result set.
       r.catalogRevision = token + ':' + self.hub.revision + ':' + cards.length;
+      r.catalogCached = kind !== 'search' && states.every(function (state) { return state.cached === true; });
       return r;
     }
     if(kind==='list'&&query.section)root.CatalogSections.known(self.hub,query.section,root.SiteRegistry.sites.filter(function(site){return !site.virtual;}).map(function(site){return site.id;}),self.hub.merging).forEach(function(card){if(ids.indexOf(card.contentId)<0){ids.push(card.contentId);view.remember(card);}});
     var received = [],
       observedSources = {},
+      cachedSources = {},
       admission = Promise.resolve(),
       enrichment = false,
       metadataWaiting = {},
@@ -577,8 +582,9 @@
       }
     }
     function admitRelevant() {
+      var sourceCards = root.ContentSafety ? root.ContentSafety.filter(received) : received;
       var cards = (
-        kind === 'search' ? root.ContentIdentity.relevant(received, query.text) : received
+        kind === 'search' ? root.ContentIdentity.relevant(sourceCards, query.text) : sourceCards
       ).filter(function (card) {
         self.searchCandidates[card.contentId] = true;
         if (observedSources[card.contentId]) return false;
@@ -589,7 +595,7 @@
       cards.forEach(function (card) {
         var key = card.providerId + '|' + card.pageUrl.replace(/#.*$/, '');
         metadataWaiting[key] = card;
-        if (self.hub.merging !== false) self.identityPending[key] = card;
+        if (self.hub.merging !== false && (kind === 'search' || !cachedSources[card.contentId])) self.identityPending[key] = card;
       });
       admission = admission
         .then(null, function () {})
@@ -850,7 +856,9 @@
                     typeof c.title === 'string'
                   );
                 });
+                state.cached = value.catalogCached === true;
                 cards.forEach(function (c) {
+                  if (state.cached) cachedSources[c.contentId] = true;
                   if (!c.providerId) c.providerId = site.id;
                   rememberIdentity(c);
                 });

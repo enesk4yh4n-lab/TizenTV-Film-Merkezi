@@ -74,6 +74,11 @@
   }
   function prepare(content, hub) {
     if (!content || !hub) return content;
+    if (content.isLive || content.catalogSection === 'live') {
+      var channel = copy(content);
+      delete channel.sourceContext;
+      return channel;
+    }
     if (hub.merging === false) {
       if (!content.sourceContext) return content;
       var direct = copy(content);
