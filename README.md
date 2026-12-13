@@ -4,9 +4,9 @@ Samsung Tizen TV’ler için ücretsiz ve açık kaynaklı bir **medya merkezi**
 
 **2.x yapısı:** Site ve çözümleyiciler kullanıcının seçtiği depolardan ayrı paketler olarak kurulur. WGT hazır site veya önceden seçili depo içermez.
 
-## Son güncelleme · Çekirdek 2.1.26
+## Son güncelleme · Çekirdek 2.1.27
 
-CANLI aramasında klavye ve kumanda odağı düzeltildi. Klavye yalnız OK ile açılır; kapandığında arama alanında kalırsınız.
+**Beğendiysen Destek ol** penceresi ve QR kod eklendi. Yeni çekirdek için daha yeni WGT gerektiğinde gerekli sürüm ve kurulum bilgisi gösterilir; mevcut uyumlu çekirdek korunur.
 
 Mevcut **WGT 2.0.3** üzerinden güncelleyebilirsiniz. [IPTV kullanımı](docs/IPTV.md) · [Ayrıntılı sürüm notları](CHANGELOG.md).
 

@@ -1,3 +1,12 @@
+## Çekirdek 2.1.27 · 13 Aralık 2026
+
+- **Beğendiysen Destek ol** penceresi ve telefonla okutulabilen QR kod eklendi. Üst düğme, Seçenekler ve Hakkında bölümünden açılabilir.
+- Uygulama ve film/dizi çıkışında küçük destek alanı gösterilir; mevcut çıkış seçenekleri korunur. Canlı yayınlara çıkış penceresi eklenmedi.
+- Yeni çekirdek daha yeni WGT gerektiriyorsa gerekli uygulama sürümü ve **Kurulum bilgisi / Şimdi değil** bildirimi gösterilir. Mevcut uyumlu çekirdek çalışmaya devam eder.
+- Aynı gerekli WGT sürümü için tekrar bildirim gösterilmez; daha yeni bir gerekli sürümde yeniden bildirilir.
+
+Mevcut **WGT 2.0.3** ile güncellenebilir. WGT ve eklentiler değişmedi. İlgili kontroller ve Tizen 3 emülatör kabulü geçti; fiziksel TV kabulü bu turda yapılmadı.
+
 ## Çekirdek 2.1.26 · 11 Aralık 2026
 
 - CANLI arama alanında klavye yalnız **OK** ile açılır; yön tuşuyla üzerine gelmek klavyeyi açmaz.
