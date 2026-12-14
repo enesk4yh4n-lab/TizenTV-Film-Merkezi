@@ -4,9 +4,9 @@ Samsung Tizen TV’ler için ücretsiz ve açık kaynaklı bir **medya merkezi**
 
 **2.x yapısı:** Site ve çözümleyiciler kullanıcının seçtiği depolardan ayrı paketler olarak kurulur. WGT hazır site veya önceden seçili depo içermez.
 
-## Son güncelleme · WGT 3.0.0 / Çekirdek 2.2.0
+## Son güncelleme · Çekirdek 2.3.0
 
-CANLI/IPTV alanı, kaynak yönetimi ve önbellek geliştirildi. Güncelleme/kurtarma akışı ve ağ altyapısı yenilendi. **Yeni çekirdek için WGT 3.0.0 kurun.** Eski WGT 2.0.3 uyumlu son çekirdek 2.1.27 ile devam eder. [Ayrıntılı sürüm notları](CHANGELOG.md).
+Kataloglar, çoklu filtreler ve kumanda geçişleri iyileştirildi. Koleksiyonlar eklendi; Yeni eklenenler sıralaması ilk girişte uygulanır. WGT 3.0.0 değişmedi. [Ayrıntılı sürüm notları](CHANGELOG.md).
 
 ## Özellikler
 
@@ -18,7 +18,7 @@ CANLI/IPTV alanı, kaynak yönetimi ve önbellek geliştirildi. Güncelleme/kurt
 
 ## Ekran görüntüleri
 
-Çekirdek 2.1.5 ile **gerçek Tizen 3 emülatöründen** alınmıştır; yeni sürümde Keşfet yerine ÇizgiFilm/Anime ve Drama/Short bulunur. Görseller, kullanıcının eklediği depolarla oluşan örnek görünümü gösterir; WGT hazır site veya depo içermez.
+Çekirdek 2.1.5 ile **gerçek Tizen 3 emülatöründen** alınmıştır; yeni sürümde Keşfet yerine ÇizgiFilm/Anime ve Koleksiyonlar bulunur. Görseller, kullanıcının eklediği depolarla oluşan örnek görünümü gösterir; WGT hazır site veya depo içermez.
 
 | Ana Sayfa | Filmler · En Çok İzlenenler |
 |---|---|
@@ -33,7 +33,7 @@ Güncel paket: **[Film Merkezi TV 3.0.0 public WGT](Film-Merkezi-TV-3.0.0-public
 - [Ekran görüntülü TV’ye kurulum kılavuzu](docs/KURULUM.md)
 - [Ekran görüntülü depo ve eklenti kurulum kılavuzu](docs/DEPO_EKLEME.md)
 
-İlk kurulumda dil, kullanım bilgilendirmesi, depo, birleştirme ve arama tercihleri adım adım sunulur. Hazır site veya önceden seçili depo gelmez; depo eklemeden devam edebilirsiniz. [Eklenti SDK 2.0.2](https://github.com/enesk4yh4n-lab/Film-Merkezi-Eklentiler/blob/main/SDK/README.md) kullanılabilir; ayrı grafik arayüz henüz yayımlanmamıştır.
+İlk kurulumda dil, kullanım bilgilendirmesi, depo, birleştirme ve arama tercihleri adım adım sunulur. Hazır site veya önceden seçili depo gelmez; depo eklemeden devam edebilirsiniz. [Eklenti SDK 3.0.0](https://github.com/enesk4yh4n-lab/Film-Merkezi-Eklentiler/blob/main/SDK/README.md) kullanılabilir; ayrı grafik arayüz henüz yayımlanmamıştır.
 
 ## Depo bulma
 

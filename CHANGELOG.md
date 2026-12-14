@@ -1,3 +1,15 @@
+## Çekirdek 2.3.0 · 14 Aralık 2026
+
+- Kataloglar ve filtreler yenilendi; Yerli/Yabancı ve tür seçimleri birlikte kullanılabilir.
+- Yeni eklenenler sıralaması ilk açılışta da uygulanır.
+- Koleksiyonlar eklendi; aynı adlı koleksiyonlar tek kartta toplanır.
+- İçerik sayfası, Listem ve kumanda geçişleri düzeltildi.
+- Katalog başlıkları ve bilgi satırları sadeleştirildi; vitrin kaldırıldı.
+- Diğer sitelerde bul, İzle yanında; kataloglarda içerik sayısı, Site yanıtları ve Yenile ortak düzende.
+- Drama/Short içerikleri Diziler alanına alındı. Ana sayfaya Çizgi Film/Anime ve Koleksiyonlar eklendi.
+
+WGT 3.0.0 değişmedi. Eski WGT 2.0.3 uyumlu çekirdek 2.1.27 ile devam eder. Tizen 3 emülatöründe katalog ve kumanda kontrolleri yapıldı; bu tur için fiziksel TV kabulü kaydedilmedi.
+
 # Film Merkezi TV 3.0.0 · Çekirdek 2.2.0
 
 - CANLI/IPTV: ayrı canlı yayın, film ve dizi alanları; Xtream ve M3U kaynak yönetimi, kategori ağacı ve önizleme.
