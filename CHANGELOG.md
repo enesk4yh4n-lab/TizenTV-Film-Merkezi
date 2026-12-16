@@ -1,3 +1,13 @@
+## Çekirdek 2.3.1 · 16.12.2026
+
+- P004 filtre bilgisi hatası ve boş seçenek yanıtları düzeltildi.
+- Tek filtre seçimi doğrudan uygulanır; Uygula düğmesi kaldırıldı.
+- Site yanıtları sürekli görünür; işlem sürerken açılır ve kumandayla kaydırılır.
+- Eklentiler toplu indirilir; kurulum bütün dosyalar hazırlandıktan sonra yapılır.
+- Canlı kanal değiştirme, kumanda geçişleri ve C/L paket kimliği desteği iyileştirildi.
+
+WGT 3.0.0 değişmedi. Tizen 3 WSL ve hedefli regresyon kontrolleri kullanıldı; fiziksel TV kabulü ayrıca yapılabilir.
+
 ## Çekirdek 2.3.0 · 14 Aralık 2026
 
 - Kataloglar ve filtreler yenilendi; Yerli/Yabancı ve tür seçimleri birlikte kullanılabilir.

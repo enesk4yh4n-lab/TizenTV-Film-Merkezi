@@ -4,9 +4,9 @@ Samsung Tizen TV’ler için ücretsiz ve açık kaynaklı bir **medya merkezi**
 
 **2.x yapısı:** Site ve çözümleyiciler kullanıcının seçtiği depolardan ayrı paketler olarak kurulur. WGT hazır site veya önceden seçili depo içermez.
 
-## Son güncelleme · Çekirdek 2.3.0
+## Son güncelleme · Çekirdek 2.3.1
 
-Kataloglar, çoklu filtreler ve kumanda geçişleri iyileştirildi. Koleksiyonlar eklendi; Yeni eklenenler sıralaması ilk girişte uygulanır. WGT 3.0.0 değişmedi. [Ayrıntılı sürüm notları](CHANGELOG.md).
+Filtre hataları, Site yanıtları ve kumanda kullanımı düzeltildi. Toplu eklenti indirme ve C/L canlı paket desteği eklendi. WGT 3.0.0 değişmedi. [Ayrıntılı sürüm notları](CHANGELOG.md).
 
 ## Özellikler
 
