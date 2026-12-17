@@ -1,3 +1,14 @@
+## Çekirdek 2.3.2 · 17 Aralık 2026
+
+- Kaynak açılışı, alternatif kaynağa geçiş ve sarma sorunları düzeltildi.
+- Yavaş bağlantıda oynatıcı bekleme ve toparlanma davranışı iyileştirildi.
+- Siteler dörderli taranır; sırada bekleyen sitenin yanıt süresi tüketilmez.
+- Eklenti kurulum hazırlığı hızlandırıldı; doğrulanan paket bilgileri yeniden kullanılır.
+- Bazı katalog filtreleri ve yükleme bildirimleri düzeltildi.
+- Destek QR kodu ve destek bağlantısı yenilendi.
+
+Mevcut **WGT 3.0.0** ile güncellenebilir. WGT, eklentiler ve SDK değişmedi. Tizen 3 emülatöründe oynatma ve ilgili arayüz kontrolleri geçti; bu tur fiziksel TV kabulü değildir. Native indirmelerin 30 saniyelik WGT sınırı devam eder.
+
 ## Çekirdek 2.3.1 · 16.12.2026
 
 - P004 filtre bilgisi hatası ve boş seçenek yanıtları düzeltildi.

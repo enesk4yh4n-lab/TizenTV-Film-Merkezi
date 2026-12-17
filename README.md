@@ -4,9 +4,9 @@ Samsung Tizen TV’ler için ücretsiz ve açık kaynaklı bir **medya merkezi**
 
 **2.x yapısı:** Site ve çözümleyiciler kullanıcının seçtiği depolardan ayrı paketler olarak kurulur. WGT hazır site veya önceden seçili depo içermez.
 
-## Son güncelleme · Çekirdek 2.3.1
+## Son güncelleme · Çekirdek 2.3.2
 
-Filtre hataları, Site yanıtları ve kumanda kullanımı düzeltildi. Toplu eklenti indirme ve C/L canlı paket desteği eklendi. WGT 3.0.0 değişmedi. [Ayrıntılı sürüm notları](CHANGELOG.md).
+Oynatma ve sarma düzeltildi; katalog taraması ve eklenti kurulum hazırlığı iyileştirildi. Destek QR kodu yenilendi. WGT 3.0.0 değişmedi. [Ayrıntılı sürüm notları](CHANGELOG.md).
 
 ## Özellikler
 
@@ -49,7 +49,7 @@ Tizen 3.0 hedeflenerek geliştirilmiştir. Uyumluluk TV modeline ve kaynağa ba�
 
 ## Beğendiysen Destek ol
 
-[![Beğendiysen Destek ol](https://img.shields.io/badge/%E2%98%95-Be%C4%9Fendiysen%20Destek%20ol-FFDD00?style=for-the-badge&labelColor=FFDD00&logoColor=000000)](https://www.buymeacoffee.com/enesk4yh4n)
+[![Beğendiysen Destek ol](https://img.shields.io/badge/%E2%98%95-Be%C4%9Fendiysen%20Destek%20ol-FFDD00?style=for-the-badge&labelColor=FFDD00&logoColor=000000)](https://www.buymeacoffee.com/destekfilmmerkezi)
 
 ## Lisans ve teşekkürler
 

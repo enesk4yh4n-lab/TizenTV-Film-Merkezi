@@ -1,0 +1,748 @@
+{
+  "schemaVersion": 1,
+  "loaderVersion": 1,
+  "version": "2.3.2",
+  "minAppVersion": "3.0.0",
+  "shell": "runtime-shell.html",
+  "sites": "site-listesi.json",
+  "scripts": [
+    "ortak/uyumluluk/compat.js",
+    "ortak/dil/i18n.js",
+    "ortak/dil/en.js",
+    "vendor/hls-1.7.3.min.js",
+    "ortak/ag/network.js",
+    "ortak/ag/native-file-bytes.js",
+    "ortak/ag/native-media.js",
+    "ortak/ag/package-fetch.js",
+    "ortak/ag/media-network.js",
+    "ortak/ag/native-hls-loader.js",
+    "app-info.js",
+    "ortak/destek/error-reporter.js",
+    "ortak/katalog/site-addresses.js",
+    "ortak/player/player-core.js",
+    "ortak/kayit/storage-coordinator.js",
+    "ortak/kayit/playback-store.js",
+    "ortak/kayit/playback-compatibility.js",
+    "ortak/player/playback-capabilities.js",
+    "ortak/player/subtitle-manager.js",
+    "ortak/player/player-extras.js",
+    "ortak/player/browser-player.js",
+    "ortak/player/avplay-player.js",
+    "ortak/player/engine-router.js",
+    "ortak/player/player-controller.js",
+    "ortak/arayuz/keyboard-viewport.js",
+    "ortak/player/player-view.js",
+    "ortak/player/player-input.js",
+    "ortak/tani/diagnostics.js",
+    "ortak/katalog/catalog-utils.js",
+    "ortak/katalog/catalog-client.js",
+    "ortak/kayit/series-state.js",
+    "ortak/kayit/catalog-store.js",
+    "ortak/katalog/catalog-images.js",
+    "ortak/katalog/catalog-runtime.js",
+    "ortak/kayit/catalog-preferences.js",
+    "ortak/katalog/recommendations.js",
+    "ortak/katalog/site-management.js",
+    "ortak/katalog/plugin-batch.js",
+    "ortak/katalog/management-panel.js",
+    "ortak/kayit/settings-reset.js",
+    "ortak/katalog/catalog-settings.js",
+    "ortak/katalog/catalog-experience.js",
+    "ortak/katalog/catalog-app.js",
+    "vendor/crypto-js.js",
+    "ortak/player/source-progress.js",
+    "ortak/katalog/catalog-site-kit.js",
+    "ortak/ag/package-client.js",
+    "ortak/ag/package-media-loader.js",
+    "ortak/katalog/resolver-runtime.js",
+    "ortak/katalog/inert-player-data.js",
+    "ortak/katalog/site-plugin-runtime.js",
+    "ortak/katalog/site-payload.js",
+    "site-listesi.js",
+    "ortak/player/multi-site-sources.js",
+    "ortak/player/source-dispatcher.js",
+    "ortak/arayuz/site-selection.js",
+    "ortak/katalog/content-identity.js",
+    "ortak/katalog/metadata-config.js",
+    "ortak/katalog/metadata-service.js",
+    "ortak/katalog/metadata-search.js",
+    "ortak/katalog/episode-identity.js",
+    "ortak/katalog/metadata-runtime.js",
+    "ortak/katalog/metadata-credits.js",
+    "ortak/kayit/unified-library.js",
+    "ortak/katalog/site-availability.js",
+    "ortak/katalog/unified-provider.js",
+    "ortak/katalog/catalog-unified-app.js",
+    "ortak/katalog/catalog-search-app.js",
+    "ortak/katalog/catalog-collections.js",
+    "ortak/arayuz/repository-setup.js",
+    "ortak/arayuz/legal.js",
+    "ortak/katalog/update-coordinator.js",
+    "ortak/katalog/repository-browser.js",
+    "ortak/katalog/package-planner.js",
+    "ortak/katalog/package-installer.js",
+    "ortak/katalog/update-workflow.js",
+    "ortak/katalog/update-center.js",
+    "ortak/katalog/catalog-toolbar.js",
+    "ortak/katalog/repository-counts.js",
+    "ortak/arayuz/setup-wizard.js",
+    "ortak/katalog/repository-discovery-panel.js",
+    "ortak/katalog/update-progress.js",
+    "ortak/arayuz/first-run-update.js",
+    "ortak/katalog/catalog-sections.js",
+    "ortak/katalog/package-selection.js",
+    "ortak/katalog/package-preparation.js",
+    "ortak/katalog/catalog-revision.js",
+    "ortak/iptv/iptv-service.js",
+    "ortak/iptv/iptv-cache.js",
+    "ortak/iptv/xtream-service.js",
+    "ortak/iptv/iptv-library.js",
+    "ortak/iptv/live-ui.js",
+    "ortak/iptv/iptv-settings.js",
+    "ortak/iptv/iptv-browser.js",
+    "ortak/iptv/iptv-discovery.js",
+    "ortak/destek/support-qr.js",
+    "ortak/destek/donation.js",
+    "main.js"
+  ],
+  "styles": [
+    "ortak/player/player.css",
+    "ortak/katalog/catalog.css",
+    "ortak/arayuz/site-selection.css",
+    "ortak/katalog/catalog-experience.css",
+    "ortak/arayuz/legal.css",
+    "ortak/katalog/catalog-settings.css",
+    "ortak/katalog/catalog-controls.css",
+    "ortak/iptv/live.css",
+    "ortak/destek/donation.css",
+    "ortak/katalog/catalog-revision.css"
+  ],
+  "files": [
+    {
+      "path": "LICENSE",
+      "size": 1145,
+      "sha256": "40f60e3521ed9bd2a2a49a97431cf87dc607db9b186728d24d9dcea11000eda8"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "size": 9066,
+      "sha256": "662ac8423c3289daff70b6969d8e09d64d295ca5c126d7c5cbb82921650404c0"
+    },
+    {
+      "path": "app-info.js",
+      "size": 4105,
+      "sha256": "98b8d959fd601a01358e5d1e1dc0655c05d45c75de34008206ba22dce9b311b4"
+    },
+    {
+      "path": "main.js",
+      "size": 5577,
+      "sha256": "ef1b4828236242ce872c26999da1a819ed2692c89b3c410f5cdc5168782da3b4"
+    },
+    {
+      "path": "ortak/ag/media-network.js",
+      "size": 14973,
+      "sha256": "1f346d92a01d8de2fec6eb06ae60939fbd8c66dab5e455b00c14a2e53b1ee4aa"
+    },
+    {
+      "path": "ortak/ag/native-file-bytes.js",
+      "size": 5016,
+      "sha256": "2049ab8415ca6d0e4d6316a4163d89287ccac0bda27ecce02a1dcf4933f27189"
+    },
+    {
+      "path": "ortak/ag/native-hls-loader.js",
+      "size": 9787,
+      "sha256": "a14e76d65283265767897b881a812ad4cf269a62326659c635fc203f0ee7b7fb"
+    },
+    {
+      "path": "ortak/ag/native-media.js",
+      "size": 12054,
+      "sha256": "01155ae053c5d5edf13608a3c5e1f35443cf9bc35c4d652f463c28103f654fb8"
+    },
+    {
+      "path": "ortak/ag/network.js",
+      "size": 11258,
+      "sha256": "21e7f15713241a85d47412935ac87bf08abe8aaf3cffd1b18e6846cae6348b75"
+    },
+    {
+      "path": "ortak/arayuz/legal.css",
+      "size": 1954,
+      "sha256": "0ab2befe022f27cca15ba66f6d20a4a0681636ae748379e24539f2b4d7e962b9"
+    },
+    {
+      "path": "ortak/arayuz/legal.js",
+      "size": 18903,
+      "sha256": "745421f1368afd11874ed02c99f27cd19b118ff54391a4436f6e1a4a5527a3a2"
+    },
+    {
+      "path": "ortak/arayuz/site-selection.css",
+      "size": 2782,
+      "sha256": "23b2c00c8a266a602c7b7d47ee38530e5813a22dd4dbb1ebba905b800bf2564f"
+    },
+    {
+      "path": "ortak/arayuz/site-selection.js",
+      "size": 8935,
+      "sha256": "58b44b31bc40e6913ca086240aaefbd85f35953637b9216981db82b21c415546"
+    },
+    {
+      "path": "ortak/dil/en.js",
+      "size": 59711,
+      "sha256": "d30aed872e715455321a94d6a324ae7e87e48ab35d76538d1445e4c163dc3cd2"
+    },
+    {
+      "path": "ortak/dil/i18n.js",
+      "size": 5811,
+      "sha256": "cffb9951617cfdeaca5c70eebc7763a35de4700c4fc7313104ef0bd39d74c5b9"
+    },
+    {
+      "path": "ortak/katalog/catalog-app.js",
+      "size": 92043,
+      "sha256": "7505e2ecb01975f5ca543a1c5dd4d932e55debab12acca7b59dd8498b71d2528"
+    },
+    {
+      "path": "ortak/katalog/catalog-client.js",
+      "size": 6380,
+      "sha256": "e3e38192e962f6beb4b52bfb80a1c561ae3392e2d65e14b64c25002c83b1fa98"
+    },
+    {
+      "path": "ortak/katalog/catalog-collections.js",
+      "size": 14484,
+      "sha256": "e9cf6aebfc1b9db9353feaec897e6685780c6e2bad82211e91a30fb876c96cd8"
+    },
+    {
+      "path": "ortak/katalog/catalog-experience.css",
+      "size": 5531,
+      "sha256": "d7988202b27827bc7acf00e67fff1e1690eb75baff323346abc92d81f3389117"
+    },
+    {
+      "path": "ortak/katalog/catalog-experience.js",
+      "size": 16817,
+      "sha256": "4f27e2c12efac58fc9833d461267f8453b84e935f803f36a4263fe72d2287d07"
+    },
+    {
+      "path": "ortak/katalog/catalog-images.js",
+      "size": 8159,
+      "sha256": "657b36568e870beb97a7960568b4d598852158f162bb659de5bfca2dbbb317a0"
+    },
+    {
+      "path": "ortak/katalog/catalog-runtime.js",
+      "size": 15507,
+      "sha256": "62647b7a3b4663c640fa03603df23101feb67858cff0d6ce36a5248fa3fd408e"
+    },
+    {
+      "path": "ortak/katalog/catalog-search-app.js",
+      "size": 17065,
+      "sha256": "b1302e1aee75eb926719c14c2817c790a43eac361ecdcdda7fb4c58284d8e0f4"
+    },
+    {
+      "path": "ortak/katalog/catalog-site-kit.js",
+      "size": 19272,
+      "sha256": "5c3221cfd381de30c08fc2f1a079da643f8fcf41ccd16c1da41b6a961e560153"
+    },
+    {
+      "path": "ortak/katalog/site-addresses.js",
+      "size": 10006,
+      "sha256": "8fa8ad2efe29b12c975e7bcac11dd11e282b318114c3f142c595035a7c5228bd"
+    },
+    {
+      "path": "ortak/katalog/catalog-unified-app.js",
+      "size": 35718,
+      "sha256": "3bbfab6f0cad0af02909035ea3c5a8c6dde2ca224cf7a14820fad1ac65424b7f"
+    },
+    {
+      "path": "ortak/katalog/catalog-utils.js",
+      "size": 4719,
+      "sha256": "0bfe68a29cc86cfd4f05bda99c26b2ad66ffcf6788dc7114ed97cc91e012d40e"
+    },
+    {
+      "path": "ortak/katalog/catalog.css",
+      "size": 12013,
+      "sha256": "f87988a9c85f47c87096487b5f4d9f31808a9610120904cea2b5e4fe173bf8d8"
+    },
+    {
+      "path": "ortak/katalog/content-identity.js",
+      "size": 45380,
+      "sha256": "8d4d69d364a9bc76183d74d4ff361e41dd2820676bb6cbfc99b5311aeb1cdec3"
+    },
+    {
+      "path": "ortak/katalog/recommendations.js",
+      "size": 11726,
+      "sha256": "0525353a8ad0cb0fc6a042d604493fe0dbd6f7699ffc46766303d2dffd03540f"
+    },
+    {
+      "path": "ortak/katalog/unified-provider.js",
+      "size": 58289,
+      "sha256": "605f3db8b94392f169d9f1a9bb36e455b6e7ad5573f8829db521f3c19cc6a91f"
+    },
+    {
+      "path": "ortak/kayit/catalog-preferences.js",
+      "size": 8120,
+      "sha256": "8756de815ce20220ff79971178e270507925dc131e9a07009909cc92b4946d74"
+    },
+    {
+      "path": "ortak/kayit/catalog-store.js",
+      "size": 19480,
+      "sha256": "304bd6137196c3406e0b09a608ce27291457004b8b6e089e5a41f3cff02c0975"
+    },
+    {
+      "path": "ortak/kayit/playback-compatibility.js",
+      "size": 8643,
+      "sha256": "3b703fdea412b8864fb54eae3db8eb4af55ed8c78a81ea0a455a717215167d09"
+    },
+    {
+      "path": "ortak/kayit/playback-store.js",
+      "size": 10582,
+      "sha256": "3e0c62612781146285321790719b71e8d8a0cd7a8d930fb4f0405be88a1dcdeb"
+    },
+    {
+      "path": "ortak/kayit/series-state.js",
+      "size": 10679,
+      "sha256": "f5448380429b37a589da43ddba170ce2757cdf04a2bfb324d5059206d885941c"
+    },
+    {
+      "path": "ortak/kayit/storage-coordinator.js",
+      "size": 6360,
+      "sha256": "cc2c06462e53c1dcacd844416dbd181f3e34a9b53a9b07ff58fe32bfa1e12fa1"
+    },
+    {
+      "path": "ortak/kayit/unified-library.js",
+      "size": 55298,
+      "sha256": "a5144d083513caa0ad30d6d40023b5f60881631ef83ef57052c5da8fc6833b9a"
+    },
+    {
+      "path": "ortak/player/avplay-player.js",
+      "size": 22929,
+      "sha256": "6e07474ce5bea5ba1767ae827c7362b730aba76e27630e50faff480dd6e57fda"
+    },
+    {
+      "path": "ortak/player/browser-player.js",
+      "size": 36411,
+      "sha256": "f4ff936a3871b10f8fff34b40ec3e617d1d32c1903f26b25decb92d39a09a3c7"
+    },
+    {
+      "path": "ortak/player/engine-router.js",
+      "size": 5071,
+      "sha256": "06ba29480a0c33012f7165ce3e5083a2238aa2c5fc72fbc55552933faee47ae1"
+    },
+    {
+      "path": "ortak/player/multi-site-sources.js",
+      "size": 22366,
+      "sha256": "989d13e6fb74cfde652fb4083339af38730f08cef5f023c707529757c2a9e37e"
+    },
+    {
+      "path": "ortak/player/playback-capabilities.js",
+      "size": 5767,
+      "sha256": "67497eab8e35d1f63068cb11473c77be09e380b0f14e8cbea36fdc26fd3178e1"
+    },
+    {
+      "path": "ortak/player/player-controller.js",
+      "size": 74532,
+      "sha256": "82ad9a152df15181f5c5ed183b0a426bb169c722d72f3b6fdc5892402d913135"
+    },
+    {
+      "path": "ortak/player/player-core.js",
+      "size": 8124,
+      "sha256": "3ccf0eb3cf03ba8240cfe99c57fe7f553f36d087849f199a6653fcd759855de6"
+    },
+    {
+      "path": "ortak/player/player-extras.js",
+      "size": 6989,
+      "sha256": "0f1c7736ba8bdc0b60241fcd1a84954b04c8de744d10dec44521c67251315c20"
+    },
+    {
+      "path": "ortak/player/player-input.js",
+      "size": 4280,
+      "sha256": "20e5cf7a8f74338e8027c43d7938c7606b28b6530bd1ba4e4d717ff3c254822e"
+    },
+    {
+      "path": "ortak/player/player-view.js",
+      "size": 51079,
+      "sha256": "42deb9e32189eb3bdffdfed1b32f8dc01aa378f23855af8536791532bcb0f96b"
+    },
+    {
+      "path": "ortak/player/player.css",
+      "size": 8588,
+      "sha256": "515c31d2eca2af24a5d884749176a1429e304c6372669d56ef61bb153eb5f2ca"
+    },
+    {
+      "path": "ortak/player/source-dispatcher.js",
+      "size": 5513,
+      "sha256": "dd8c0a6b15f4e066508746f938d0509965db6aa32c6a237122ba1dbcf9eb5868"
+    },
+    {
+      "path": "ortak/player/source-progress.js",
+      "size": 6078,
+      "sha256": "32e4c1fd6fcce9e5c7000ec561a54352a59bf1ac4994a8377eefbebd5254c15f"
+    },
+    {
+      "path": "ortak/player/subtitle-manager.js",
+      "size": 6851,
+      "sha256": "b4f6cf9413d58c4acd0687f84826b7c86e678b940a18940a74f716106e724fed"
+    },
+    {
+      "path": "ortak/tani/diagnostics.js",
+      "size": 3457,
+      "sha256": "07cbd597c3144ca226056cbce1506e066e2bf41bbaaaf7187ff3b6fec8e4c67c"
+    },
+    {
+      "path": "ortak/uyumluluk/compat.js",
+      "size": 731,
+      "sha256": "5f96427a88eb53a328a9187c8fd971b90230719ef25c5be5c7fdb32f29bc1cf4"
+    },
+    {
+      "path": "site-listesi.js",
+      "size": 4659,
+      "sha256": "43c5b016fcaeaa1ada99916ecb25171e98f30df543f06fe406ff91879bd5d32d"
+    },
+    {
+      "path": "vendor/CRYPTO_JS_LICENSE.txt",
+      "size": 1169,
+      "sha256": "f729d14b7e1bf8adca0dcc38b93b929d14d53fcd5db56c3d1c9b2daa7aa69396"
+    },
+    {
+      "path": "vendor/HLS_APACHE_2_LICENSE.txt",
+      "size": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "vendor/HLS_LICENSE.txt",
+      "size": 1338,
+      "sha256": "ca8773cf798c7ed997d4dd7c8e23c348699f8d5b7462636694cc14de6cda12db"
+    },
+    {
+      "path": "vendor/crypto-js.js",
+      "size": 82189,
+      "sha256": "85a0ce76aacb9c852aaa80e52a37da0176d49e0caabd0e73f0226810a4ad1ef3"
+    },
+    {
+      "path": "vendor/hls-1.7.3.min.js",
+      "size": 619692,
+      "sha256": "a12e7ee1cd64a69dcdb314157e45dafcba705bfb0b1440b7935cb265d374423e"
+    },
+    {
+      "path": "runtime-shell.html",
+      "size": 10689,
+      "sha256": "8573b3c88cbf4df291507950b14679201b2e25c94fbe6981cf4b4534afdd3613"
+    },
+    {
+      "path": "site-listesi.json",
+      "size": 31,
+      "sha256": "7ba2417d3b82642fb575aa8ba27954644b5e1944a8f4ccc6af26521fad1d37c7"
+    },
+    {
+      "path": "network-policy.txt",
+      "size": 101,
+      "sha256": "64a2e12ef9bad4b144675ae9ea0d3a30bfbfdbda79103db8be727a9f5a2ef672"
+    },
+    {
+      "path": "network-policy.signature.txt",
+      "size": 345,
+      "sha256": "56fda1449103d1b07577b3958c97328d568ca1abd7c2954ccfde7e9b5900b257"
+    },
+    {
+      "path": "ortak/katalog/catalog-settings.js",
+      "size": 34398,
+      "sha256": "7247b8baaa27afb3b240e2a67fda5b19228723c53c2c6c930ad01abba2ac2fcc"
+    },
+    {
+      "path": "ortak/katalog/catalog-settings.css",
+      "size": 3267,
+      "sha256": "b59752e656d0dd0e570541cb3271d8184dd69ede9f73dca040bc9eacc873eb51"
+    },
+    {
+      "path": "ortak/katalog/site-management.js",
+      "size": 10930,
+      "sha256": "bafbc88611ebc204cfd791a52653c60122b032abe4fd10b924621337b9cfb047"
+    },
+    {
+      "path": "ortak/katalog/management-panel.js",
+      "size": 12750,
+      "sha256": "cbf04b0e8c6ab9dc373768c51a5e23853aa7b05da6ae0a25d9606932ee51e946"
+    },
+    {
+      "path": "ortak/kayit/settings-reset.js",
+      "size": 6255,
+      "sha256": "c85ff7c49d4e1a589b731b79a2ede9adec01ebca8de348f623096f304d037962"
+    },
+    {
+      "path": "ortak/katalog/site-plugin-runtime.js",
+      "size": 2355,
+      "sha256": "ef262e55a84ea33f40e1dc184dc3fb75409d4050e16d7a3cd4f1eeda04b4aa51"
+    },
+    {
+      "path": "ortak/katalog/site-payload.js",
+      "size": 14495,
+      "sha256": "7b4ad76655bb2100c85b8d021935d06475df60b8f487d2c446e5602c31e13a6d"
+    },
+    {
+      "path": "ortak/katalog/update-coordinator.js",
+      "size": 21547,
+      "sha256": "448996df81eb33af124fe475952c2bbf5db7c18d6ce2a7235d24bf5c48f0596b"
+    },
+    {
+      "path": "ortak/katalog/plugin-batch.js",
+      "size": 4498,
+      "sha256": "27c2205b9f0b57caf4f236b3d74644ab83cdf1bebd0b8d82222c395b5d9d34f2"
+    },
+    {
+      "path": "ortak/destek/error-reporter.js",
+      "size": 9348,
+      "sha256": "82c589b53204646cca4283a6c1192124b3029679c27333e8396b5b916d760405"
+    },
+    {
+      "path": "ortak/destek/config.json",
+      "size": 167,
+      "sha256": "44804453dd0543c78d7a1d7060a7528e3d99bc14704075861a21d295d19fca21"
+    },
+    {
+      "path": "ortak/arayuz/repository-setup.js",
+      "size": 2679,
+      "sha256": "c0705b2876ee4eddd4530dd8f1f175fd63fd0d34c4409f588449c66a162b988c"
+    },
+    {
+      "path": "ortak/ag/package-client.js",
+      "size": 5919,
+      "sha256": "9721c4a39d4494dfad77e6a50c8cc80f1f8ebcd7f218a9fac32ca6012d154dde"
+    },
+    {
+      "path": "ortak/ag/package-media-loader.js",
+      "size": 4661,
+      "sha256": "34875f8da334bc20c7ce9c5be08ba0722abae5af5a8c40d60fc49cccfab67562"
+    },
+    {
+      "path": "ortak/katalog/resolver-runtime.js",
+      "size": 2497,
+      "sha256": "40efe43a328494ca442aa00d0f6b5be2ceca7227cd9bca97c89dad38db16926f"
+    },
+    {
+      "path": "ortak/katalog/inert-player-data.js",
+      "size": 4822,
+      "sha256": "c5ff6602397798803bf326426bad1f9e5b21ecf44fe4460bedc485a6207ba6fa"
+    },
+    {
+      "path": "ortak/katalog/metadata-config.js",
+      "size": 75,
+      "sha256": "15438dcaad119d58939edb11425e04404b12e94293ee5fdf9851b213994241d1"
+    },
+    {
+      "path": "ortak/katalog/metadata-service.js",
+      "size": 10572,
+      "sha256": "a4ae95db4ba802f5fe1e0e4fc9bac88dd9525cc682c0c19a9055535064707c6f"
+    },
+    {
+      "path": "ortak/katalog/metadata-search.js",
+      "size": 5110,
+      "sha256": "5cee49d9e448a85aa1c7110f7d7414dda42b22145a7685b1a5ab4e4382c12d46"
+    },
+    {
+      "path": "ortak/katalog/metadata-runtime.js",
+      "size": 24009,
+      "sha256": "668fea1b8a9dbeec74601e3816193cc180afe59c7684b8f73baa91e10f147316"
+    },
+    {
+      "path": "ortak/katalog/metadata-credits.js",
+      "size": 2908,
+      "sha256": "23c1a71395bf37b532f2b75fcfa62c5a29d2fb82c3ba79f9afd215668743fa37"
+    },
+    {
+      "path": "ortak/arayuz/keyboard-viewport.js",
+      "size": 2949,
+      "sha256": "afe0d5194517b1beda80772f26f21074050d2ec9004727448f18f624537eecc0"
+    },
+    {
+      "path": "ortak/katalog/site-availability.js",
+      "size": 4068,
+      "sha256": "d658d761385c2c6d5e9f480445ce9fc7db0bcad3bc2a4604c42a929db86d1d20"
+    },
+    {
+      "path": "ortak/katalog/repository-browser.js",
+      "size": 17877,
+      "sha256": "ddefbc81d08cbb1d7b6c431cd1a8a5d5b2e3b8cb4557b9a92258c25e4aa709ae"
+    },
+    {
+      "path": "ortak/katalog/package-planner.js",
+      "size": 6064,
+      "sha256": "be103ade539a517bc38ec336ce1ceae4be86dae105a2d04d58d354075c8193e4"
+    },
+    {
+      "path": "ortak/katalog/package-installer.js",
+      "size": 13262,
+      "sha256": "8bebafb925d29f84f258b2d8f2cf84f873b20cd5963e101ee7a6081220ba28dc"
+    },
+    {
+      "path": "ortak/katalog/update-workflow.js",
+      "size": 16390,
+      "sha256": "1a5dd09c2ba98ee44126e3f914921f2e1703d8cb2284536afb431680d14806e3"
+    },
+    {
+      "path": "ortak/katalog/update-center.js",
+      "size": 25744,
+      "sha256": "68facd9baacb0ad5a42d764e4ca358b6e3e0bcf1fa12e216388914bd01673882"
+    },
+    {
+      "path": "ortak/katalog/catalog-toolbar.js",
+      "size": 19651,
+      "sha256": "19822fbcf447d4590ed8796a50343879f878d14ae1a4464770e2881ee0cc5b6a"
+    },
+    {
+      "path": "ortak/katalog/catalog-controls.css",
+      "size": 13885,
+      "sha256": "b1fdfcaadd38ef38bb3fc68e164ad87e4bcf1febcefc1cd736b3a6be66be450f"
+    },
+    {
+      "path": "ortak/katalog/repository-counts.js",
+      "size": 6266,
+      "sha256": "72746b13bac73f03b993d68feb59107937853ae4c18375379a418e92886c76bf"
+    },
+    {
+      "path": "ortak/arayuz/setup-wizard.js",
+      "size": 17010,
+      "sha256": "6b9d1181834186ecf7a9fe5dd10160a3df35f1047d322f57b24d1592bb8731a7"
+    },
+    {
+      "path": "ortak/katalog/repository-discovery-panel.js",
+      "size": 14670,
+      "sha256": "41778066acee13a0f2c9c617cc8a0437d3b3a9dbfde6b8ac01dd824081c23a43"
+    },
+    {
+      "path": "ortak/katalog/update-progress.js",
+      "size": 13702,
+      "sha256": "691eb48304c6c77dcbf64211b1fd14e70caefce22c110d1fcd57b094df8552db"
+    },
+    {
+      "path": "ortak/arayuz/first-run-update.js",
+      "size": 10597,
+      "sha256": "3d091953d83eba4302ed81c3d77205a99d67fa25199120887327ee5ee42820b3"
+    },
+    {
+      "path": "ortak/katalog/catalog-sections.js",
+      "size": 2780,
+      "sha256": "1b7c09acae44a0c5d3a4e111f11fd568179f16e6baeca79b6933fe1b01c4d722"
+    },
+    {
+      "path": "ortak/katalog/episode-identity.js",
+      "size": 8258,
+      "sha256": "5e343dba934b2626435a21560bc1709612ac173ce8ff916a2fdd726e07c11373"
+    },
+    {
+      "path": "ortak/ag/package-fetch.js",
+      "size": 7259,
+      "sha256": "7a94b6549a7752096a18d36f398e50a4673b910646659bd44582795ceaad06d8"
+    },
+    {
+      "path": "ortak/katalog/package-selection.js",
+      "size": 5825,
+      "sha256": "f67b4021643b4199e407e95914a0f9a50698f9138662ee8779047cfdc7eb4349"
+    },
+    {
+      "path": "ortak/katalog/package-preparation.js",
+      "size": 3918,
+      "sha256": "f6a203b66557e5afecfb6337de66c2c6196d0103fea2fa49c30f1289673f608d"
+    },
+    {
+      "path": "ortak/katalog/catalog-revision.js",
+      "size": 11316,
+      "sha256": "361fbfc80d55ea4146c73cca32b202622b0af7ce59c8ec8f66fd4b1fe1cde337"
+    },
+    {
+      "path": "ortak/iptv/iptv-service.js",
+      "size": 16334,
+      "sha256": "f072f12988aa639c3d03fe4c7dd979a518110ec761f5f63b04ada6536d880ebb"
+    },
+    {
+      "path": "ortak/iptv/iptv-cache.js",
+      "size": 8223,
+      "sha256": "f99ea5b2ce40121be8b59fa4978f8b491fbaf28f423c36832748c6db9a069329"
+    },
+    {
+      "path": "ortak/iptv/xtream-service.js",
+      "size": 24568,
+      "sha256": "30e7ae1141a3ce095b304506d33c1d5bd8ba7a5e073a5941fb6e905164b828ba"
+    },
+    {
+      "path": "ortak/iptv/iptv-library.js",
+      "size": 5134,
+      "sha256": "2a8e58d100caef1763cbe9b229600df6b8931eacb88981d0d716de2e0ba6072f"
+    },
+    {
+      "path": "ortak/iptv/live-ui.js",
+      "size": 39356,
+      "sha256": "298ee8a9cbfa3a9f713b2612f32abbb3866c96498708f9d9acce982bffe429d4"
+    },
+    {
+      "path": "ortak/iptv/iptv-settings.js",
+      "size": 27378,
+      "sha256": "acc0726c5e07ef9da5bd32e2c798c1ff0d8b7a6a9558fad6ab6aa197e2a5500e"
+    },
+    {
+      "path": "ortak/iptv/iptv-browser.js",
+      "size": 27242,
+      "sha256": "431d0e30930e08f066210fa4ffc9d2cac912f4c214575c5662f1507ff9667a00"
+    },
+    {
+      "path": "ortak/iptv/iptv-discovery.js",
+      "size": 6335,
+      "sha256": "b84b86ca7dc3b3eb7ec8a196983fe3f9c9c2d035be2cbc17f22624eddb6d615e"
+    },
+    {
+      "path": "ortak/destek/support-qr.js",
+      "size": 83113,
+      "sha256": "5dba5e48be8c9ebf2ddd3627b51cc46155456da021ffcb34bdbd77395c4c7f6a"
+    },
+    {
+      "path": "ortak/destek/donation.js",
+      "size": 3873,
+      "sha256": "32bd49b64bc2809f19a75bc0ed6ffa4b8644e1fc8a13fbe1d00bc014eca6fa5f"
+    },
+    {
+      "path": "ortak/iptv/live.css",
+      "size": 9513,
+      "sha256": "bd72fa975b94a92b5e132b21c02813f53fd2c790682346964245f25ad27b8f3f"
+    },
+    {
+      "path": "ortak/destek/donation.css",
+      "size": 1251,
+      "sha256": "9db2005648365e5e05bbedcfc650905f2fae5011d30fab5a17570cc5ba099240"
+    },
+    {
+      "path": "ortak/katalog/catalog-revision.css",
+      "size": 4001,
+      "sha256": "f50d64d272792e61c7b61cfe6ade52a79a807884da11ae131096d3f5e9a94f23"
+    }
+  ],
+  "nativeTransport": 1,
+  "networkPolicy": {
+    "file": "network-policy.txt",
+    "signature": "network-policy.signature.txt"
+  },
+  "pluginApi": 1,
+  "originPatterns": 1,
+  "updateKind": "core",
+  "networkOriginBudget": 256,
+  "releaseNotes": {
+    "version": "2.3.2",
+    "tr": [
+      "Kaynak açılışı, alternatif kaynağa geçiş ve sarma sorunları düzeltildi.",
+      "Yavaş bağlantıda oynatıcı bekleme ve toparlanma davranışı iyileştirildi.",
+      "Siteler dörderli taranır; kuyruk beklemesi yanıt süresinden düşülmez. Katalog filtreleri düzeltildi.",
+      "Eklenti kurulum hazırlığı hızlandırıldı; doğrulanan paket bilgileri yeniden kullanılır.",
+      "Destek QR kodu ve destek bağlantısı yenilendi."
+    ],
+    "en": [
+      "Fixed source startup, alternative-source fallback and seeking issues.",
+      "Improved player waiting and recovery on slow connections.",
+      "Catalogs scan four sites at a time without consuming response time while queued. Fixed catalog filters.",
+      "Faster add-on installation preparation reuses verified package metadata.",
+      "Updated the support QR code and support link."
+    ]
+  },
+  "requires": [
+    "unified-repository-v1",
+    "media-fragment-32-mib",
+    "managed-plugin-budgets-v1",
+    "dns-patterns-v2",
+    "user-iptv-network-v1",
+    "core-managed-network-v1"
+  ],
+  "pluginPackageBudget": 64,
+  "pluginStorageBudget": 16777216
+}
