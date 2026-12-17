@@ -1,0 +1,39 @@
+/* Use the same navigation row and button metrics as the existing TV skin. */
+.catalog-nav #site-change{position:static;top:auto!important;right:auto;margin-left:auto;max-width:320px;white-space:nowrap;font-size:20px;padding:12px 16px;flex-shrink:0}
+.catalog-nav .nav-tab{font-size:24px;padding-left:12px;padding-right:12px;margin-right:8px}
+.fm-catalog-toolbar{display:flex;flex-wrap:nowrap;align-items:center;overflow-x:auto;max-width:100%;margin-bottom:12px}
+.fm-catalog-toolbar button{flex-shrink:0;font-size:23px;padding:12px 18px;margin-right:10px}
+.fm-catalog-toolbar button.quiet-button.selected{background:#245b91!important;border-color:#6c9ad0!important;color:#fff!important}
+.fm-catalog-toolbar button:focus{border-color:#edc36b;box-shadow:0 0 0 3px rgba(237,195,107,.3)}
+.fm-catalog-toolbar button[aria-pressed=true]:before{content:'✓ ';color:#edc36b}
+.detail-actions{display:flex;flex-wrap:wrap;align-items:center}
+.catalog-collection-sources{font-size:20px;color:#aeb7c6;margin:8px 0}
+.unified-status{position:relative;justify-content:flex-end;min-height:36px}
+.unified-status>span:first-child{position:absolute;left:50%;transform:translateX(-50%);max-width:50%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;pointer-events:none}
+.unified-status [data-focus="catalog-refresh"]{margin-left:12px}
+.unified-status [data-toolbar-count]{flex:none;margin:0 12px 0 16px;white-space:nowrap;font-size:20px}
+.catalog-stacked-option{display:block!important;width:100%;box-sizing:border-box;text-align:left;margin:8px 0!important}
+#catalog-scroll.fm-compact-scroll{padding-top:4px}
+#catalog-content.fm-compact-catalog{position:relative;padding-top:0}
+.fm-compact-catalog .catalog-list-heading{height:44px;min-height:0;margin:0 0 8px}
+.fm-compact-catalog .catalog-list-heading h1{font-size:42px!important;line-height:44px;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm-compact-catalog .catalog-list-heading>[data-toolbar-count]{margin-left:16px}
+.fm-catalog-has-status>.catalog-list-heading{position:absolute;top:0;left:0;max-width:29%;height:44px;margin:0;z-index:1}
+.fm-catalog-has-status>.catalog-order-heading{display:none}
+.fm-compact-catalog .unified-status{height:44px;box-sizing:border-box;margin:0 0 8px;padding:0 12px 0 0}
+.fm-catalog-has-status .unified-status>span:first-child{max-width:35%;top:50%;transform:translate(-50%,-50%)}
+.fm-catalog-controls{display:flex;align-items:center;margin:0 0 14px;min-height:42px}
+.fm-catalog-controls .fm-catalog-toolbar{flex:0 1 auto;min-width:0;max-width:100%;margin:0}
+.fm-catalog-controls .fm-catalog-toolbar button{font-size:21px;padding:9px 13px;margin-right:8px;white-space:nowrap}
+.fm-catalog-controls.has-stale .fm-catalog-toolbar{max-width:68%}
+.fm-catalog-controls .catalog-stale{display:flex;align-items:center;flex:1;min-width:0;box-sizing:border-box;margin-left:16px;padding:6px 12px;font-size:17px;line-height:26px;white-space:nowrap}
+.fm-stale-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fm-catalog-controls .catalog-stale .quiet-button{flex-shrink:0;font-size:17px;padding:3px 12px;margin-left:12px;line-height:26px}
+
+/* Fixed heading/footer; each response can be reached with the remote. */
+#catalog-modal[data-panel-kind="unified-status"] #catalog-modal-card{box-sizing:border-box;top:6vh;max-height:88vh;height:88vh;display:flex;flex-direction:column;overflow:hidden}
+.unified-response-list{flex:1;min-height:0;overflow-y:auto;padding:6px 8px 6px 4px;margin-bottom:16px}
+.unified-site-response{margin:0 0 10px}
+.unified-response-summary{display:block;box-sizing:border-box;width:100%;text-align:left;white-space:normal;line-height:1.4;background:#1f3047;color:#e7edf5;border:2px solid transparent;border-radius:7px;padding:13px 16px;font-size:25px}
+.unified-response-summary:focus{outline:none;border-color:#ffd05b;background:#34485f}
+#catalog-modal[data-panel-kind="unified-status"] [data-focus="panel-cancel"]{flex-shrink:0;margin-bottom:0}

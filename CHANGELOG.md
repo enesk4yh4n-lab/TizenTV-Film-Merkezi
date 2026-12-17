@@ -1,3 +1,12 @@
+## 2.3.3 · 17 Aralık 2026
+
+- CANLI bölümünde aynı kanalın farklı kalite ve kaynakları tek satırda toplandı.
+- Kaynak seçimi, alternatif kaynağa geçiş, favoriler ve kumanda kullanımı iyileştirildi.
+- Canlı yayınlarda yanlış süre uyarısı ve menüye geçiş sorunları düzeltildi.
+- Yeni C002 canlı yayın eklentisi için destek eklendi.
+
+WGT 3.0.0 ile uyumludur. Yeni C002/L002 3.0.0 paketleri bu çekirdeği gerektirir. Diğer eklentiler, WGT ve SDK değişmedi. Tizen 3 emülatöründe hedefli kontroller ve kısa oynatma kabulü yapıldı; fiziksel TV kabulü değildir.
+
 ## Çekirdek 2.3.2 · 17 Aralık 2026
 
 - Kaynak açılışı, alternatif kaynağa geçiş ve sarma sorunları düzeltildi.
