@@ -1,0 +1,13 @@
+{
+  "name": "film-merkezi-iptv-pairing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx wrangler@4.158.0 dev --port 8788",
+    "check": "npx wrangler@4.158.0 deploy --dry-run",
+    "deploy": "npx wrangler@4.158.0 deploy"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
+  }
+}

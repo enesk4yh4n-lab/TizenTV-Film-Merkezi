@@ -1,0 +1,9 @@
+{
+  "name": "film-merkezi-iptv-pairing",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-11-04",
+  "workers_dev": true,
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "SESSIONS", "class_name": "PairingSession" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PairingSession"] }]
+}

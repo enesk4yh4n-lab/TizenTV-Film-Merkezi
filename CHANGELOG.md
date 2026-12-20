@@ -1,3 +1,14 @@
+## 2.4.0 · 21 Aralık 2026
+
+- IPTV listelerini QR veya kısa kodla telefondan TV’ye gönderin; eklemeden önce TV’de onaylayın.
+- USB ve dosyadan liste seçimi iyileştirildi. M3U listeleri artık 30.000 kayıt ve 10 MiB destekler.
+- IPTV film ve dizileri canlı yayınlardan ayrıldı; uygun videolarda ileri/geri sarma kullanılabilir.
+- İzlemeye devam et, takip edilen diziler ve geçmişe Düzenle, kaldırma ve Geri al eklendi.
+- Türkçe Dublaj filtresi eklendi; destekleyen sitelerde gerçek dublaj kategorileri kullanılır.
+- Geçmiş ekranında Düzenle düğmesi başlığın yanına taşındı.
+
+WGT 3.0.0 ile uyumludur. USB ve QR aktarımı kullanıcı tarafından fiziksel TV’de doğrulandı. WGT değişmedi.
+
 ## 2.3.3 · 17 Aralık 2026
 
 - CANLI bölümünde aynı kanalın farklı kalite ve kaynakları tek satırda toplandı.

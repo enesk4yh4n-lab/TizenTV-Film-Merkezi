@@ -4,9 +4,9 @@ Samsung Tizen TV’ler için ücretsiz ve açık kaynaklı bir **medya merkezi**
 
 **2.x yapısı:** Site ve çözümleyiciler kullanıcının seçtiği depolardan ayrı paketler olarak kurulur. WGT hazır site veya önceden seçili depo içermez.
 
-## Son güncelleme · Çekirdek 2.3.3
+## Son güncelleme · Çekirdek 2.4.0
 
-CANLI kanalların farklı kalite ve kaynakları birleştirildi; kaynak seçimi ve kumanda kullanımı iyileştirildi. Yeni C002 eklentisi desteklenir. WGT 3.0.0 değişmedi. [Ayrıntılı sürüm notları](CHANGELOG.md).
+Telefondan QR/kod ile IPTV listesi gönderme, USB dosya seçimi, büyük M3U listeleri, film/dizi ayrımı, liste düzenleme ve Türkçe Dublaj filtresi eklendi. WGT 3.0.0 üzerinden güncellenebilir. [IPTV kullanımı](docs/IPTV.md) · [Sürüm notları](CHANGELOG.md).
 
 ## Özellikler
 
