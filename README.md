@@ -4,9 +4,9 @@ Samsung Tizen TV’ler için ücretsiz ve açık kaynaklı bir **medya merkezi**
 
 **2.x yapısı:** Site ve çözümleyiciler kullanıcının seçtiği depolardan ayrı paketler olarak kurulur. WGT hazır site veya önceden seçili depo içermez.
 
-## Son güncelleme · Çekirdek 2.4.1
+## Son güncelleme · Çekirdek 2.4.2
 
-Kaynakların HTTP 403 ve YouTube ara sayfası sorunları düzeltildi. Güncel R008/R011/R020 paketleriyle birlikte kullanabilirsiniz. WGT 3.0.0 üzerinden güncellenebilir. [IPTV kullanımı](docs/IPTV.md) · [Sürüm notları](CHANGELOG.md).
+Yayından kaldırılan kurulu eklentiler otomatik pasifleştirilir; dosyalar ve izleme kayıtları korunur. Uyumlu paket yeniden yayımlanırsa önceki tercihiniz uygulanır. Kendi kapattığınız eklentiler kapalı kalır. WGT 3.0.0 üzerinden güncellenebilir. [Sürüm notları](CHANGELOG.md).
 
 ## Özellikler
 

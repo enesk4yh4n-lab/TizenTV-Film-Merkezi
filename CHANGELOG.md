@@ -1,3 +1,11 @@
+## 2.4.2 · 26 Aralık 2026
+
+- Yayından kaldırılan kurulu eklentiler otomatik pasifleştirilir; dosyalar ve izleme kayıtları korunur.
+- Yeniden yayımlanan uyumlu eklentiler önceki tercihinize göre açılır; kendi kapattıklarınız kapalı kalır.
+- Eklenti ayrıntılarında kaldırılma nedeni ve yeniden yayımlansa da kapalı tut seçeneği gösterilir.
+
+WGT 3.0.0 ile uyumludur. Tizen 3 emülatöründe pasifleştirme, yeniden yayımlama, kullanıcı tercihi ve yeniden açılış doğrulandı. WGT ve eklenti paket sürümleri değişmedi.
+
 ## 2.4.1 · 26 Aralık 2026
 
 - Kaynakların User-Agent bilgisi oynatmada korunarak bazı HTTP 403 hataları düzeltildi.
