@@ -1,3 +1,11 @@
+## 2.4.1 · 26 Aralık 2026
+
+- Kaynakların User-Agent bilgisi oynatmada korunarak bazı HTTP 403 hataları düzeltildi.
+- YouTube ara sayfalarının yanlışlıkla doğrulama engeli sayılması düzeltildi.
+- Güncel P008, P011 ve P020 kaynak düzeltmeleriyle uyum iyileştirildi.
+
+WGT 3.0.0 ile uyumludur. Bu tur Tizen 3 ve ilgili Tizen 10 emülatörlerinde kısa oynatma doğrulandı. Fiziksel TV sesi/senkronu test edilmedi. WGT değişmedi.
+
 ## 2.4.0 · 21 Aralık 2026
 
 - IPTV listelerini QR veya kısa kodla telefondan TV’ye gönderin; eklemeden önce TV’de onaylayın.
