@@ -1,3 +1,10 @@
+## 2.4.3 · 27 Aralık 2026
+
+- Ana sayfa taraması ve arama, arka plandaki eklenti güncelleme kontrolü nedeniyle durmaz.
+- Yayından kaldırılan eklentilerin otomatik pasifleştirilmesi ve kullanıcı tercihleri korunur.
+
+WGT 3.0.0 ile uyumludur. Tizen 3 emülatöründe depo kontrolü sürerken ana sayfa taraması ve arama 17/17 siteyle kesilmeden tamamlandı. WGT ve eklenti sürümleri değişmedi.
+
 ## 2.4.2 · 26 Aralık 2026
 
 - Yayından kaldırılan kurulu eklentiler otomatik pasifleştirilir; dosyalar ve izleme kayıtları korunur.

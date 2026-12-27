@@ -4,9 +4,9 @@ Samsung Tizen TV’ler için ücretsiz ve açık kaynaklı bir **medya merkezi**
 
 **2.x yapısı:** Site ve çözümleyiciler kullanıcının seçtiği depolardan ayrı paketler olarak kurulur. WGT hazır site veya önceden seçili depo içermez.
 
-## Son güncelleme · Çekirdek 2.4.2
+## Son güncelleme · Çekirdek 2.4.3
 
-Yayından kaldırılan kurulu eklentiler otomatik pasifleştirilir; dosyalar ve izleme kayıtları korunur. Uyumlu paket yeniden yayımlanırsa önceki tercihiniz uygulanır. Kendi kapattığınız eklentiler kapalı kalır. WGT 3.0.0 üzerinden güncellenebilir. [Sürüm notları](CHANGELOG.md).
+Ana sayfa taramasının ve aramanın, arka plandaki eklenti güncelleme kontrolü sırasında durması düzeltildi. Yayından kaldırılan eklentiler otomatik pasifleştirilmeye devam eder. WGT 3.0.0 üzerinden güncellenebilir. [Sürüm notları](CHANGELOG.md).
 
 ## Özellikler
 
