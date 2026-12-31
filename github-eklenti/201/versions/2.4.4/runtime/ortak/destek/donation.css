@@ -1,0 +1,14 @@
+#catalog-support{position:absolute;right:245px;top:27px;padding:10px 14px;font-size:21px;line-height:26px;background:transparent;border:1px solid #435065;border-radius:8px;color:#adb7c7;min-width:118px}
+#catalog-support:focus{border:2px solid #f4c463;outline:none;background:#34465d;color:#f4c463}
+.fm-donation{text-align:center;color:#e8edf5;margin:12px auto 18px;max-width:100%;box-sizing:border-box}
+.fm-donation-title{font-size:30px;line-height:1.2;margin:0 0 14px;color:#f4c463}
+.fm-donation-qr{display:block;box-sizing:content-box;width:224px;height:224px;margin:0 auto;background:white;padding:14px;object-fit:contain}
+.fm-donation-address{font-size:20px;line-height:1.3;margin:10px 0 0;color:#bac6d5;overflow-wrap:break-word}
+.fm-donation-help{font-size:19px;line-height:1.3;margin:7px 0 0;color:#bac6d5}
+.fm-donation-dialog{width:760px!important;max-width:calc(100% - 80px);text-align:center}
+.fm-donation-dialog button{min-width:130px}
+.fm-donation-exit{margin:0 auto 18px}
+.fm-donation-exit .fm-donation-title{font-size:27px;margin-bottom:10px}
+.fm-donation-exit .fm-donation-qr{width:176px;height:176px;padding:12px}
+.fm-donation-exit .fm-donation-address{font-size:17px;margin-top:7px}
+.fm-donation-exit .fm-donation-help{font-size:18px}

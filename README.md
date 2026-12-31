@@ -4,9 +4,9 @@ Samsung Tizen TV’ler için ücretsiz ve açık kaynaklı bir **medya merkezi**
 
 **2.x yapısı:** Site ve çözümleyiciler kullanıcının seçtiği depolardan ayrı paketler olarak kurulur. WGT hazır site veya önceden seçili depo içermez.
 
-## Son güncelleme · Çekirdek 2.4.3
+## Son güncelleme · Çekirdek 2.4.4
 
-Ana sayfa taramasının ve aramanın, arka plandaki eklenti güncelleme kontrolü sırasında durması düzeltildi. Yayından kaldırılan eklentiler otomatik pasifleştirilmeye devam eder. WGT 3.0.0 üzerinden güncellenebilir. [Sürüm notları](CHANGELOG.md).
+M3U listelerinde 64 MiB / 200.000 kayıt ve telefondan 64 MiB dosya aktarımı desteği eklendi. Liste türü seçimi, kayda özel oynatma başlıkları ve MP4/MKV/HLS oynatma uyumluluğu iyileştirildi. WGT 3.0.0 üzerinden güncellenebilir. [Sürüm notları ve sınırlar](CHANGELOG.md).
 
 ## Özellikler
 

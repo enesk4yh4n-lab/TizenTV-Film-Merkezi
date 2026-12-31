@@ -1,3 +1,13 @@
+## 2.4.4 · 31 Aralık 2026
+
+- M3U listeleri liste başına 64 MiB ve 200.000 kayıt destekler; büyük USB dosyaları parça parça okunur ve kaydedilir.
+- Telefondan dosya aktarımı 64 MiB oldu; dosyalar küçük parçalarla gönderilir.
+- Liste eklerken Otomatik/Karma, Canlı TV, Filmler veya Diziler seçilebilir; mevcut listenin türü yeniden indirmeden değiştirilebilir.
+- Kayda özel User-Agent ve Referer bilgileri desteklenir; uygun HLS kaynaklarına aktarılır.
+- Uzantısız MP4 ve MKV kaynakları algılanarak uygun oynatıcıya yönlendirilir. Yanlış MIME ile sunulan gerçek TS parçalarının oynatımı düzeltildi.
+
+WGT 3.0.0 ile uyumludur. Tizen 3 emülatöründe 64 MiB / 200.000 kayıt, telefondan 64 MiB aktarım ve MP4/MKV/HLS örnekleri doğrulandı. WGT ve eklenti sürümleri değişmedi. Adresten indirmede native yol 32 MiB ile sınırlıdır; daha büyük listeler sunucu CORS desteğiyle veya USB/telefon üzerinden eklenebilir. Referer isteyen doğrudan MP4 desteği ve tüm codec/kaynak uyumluluğu garanti edilmez.
+
 ## 2.4.3 · 27 Aralık 2026
 
 - Ana sayfa taraması ve arama, arka plandaki eklenti güncelleme kontrolü nedeniyle durmaz.
