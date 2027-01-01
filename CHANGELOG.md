@@ -1,3 +1,13 @@
+## 2.4.5 · 2 Ocak 2027
+
+- M3U film listelerinde aynı ad ve yıla sahip kayıtlar tek kartta toplanır; alternatif kaynaklar içeride seçilebilir.
+- Desteklenen TinyURL ve Dropbox liste adresleri çözülür; Dropbox dosyaları küçük parçalarla indirilir.
+- Liste adresi menüsüne ve CANLI bölümüne indirme, okuma ve kaydetme ilerleme çubukları eklendi.
+- Bilinen toplamda MiB ve yüzde, bilinmeyen toplamda hareketli gösterge; tamamlanma, hata ve iptal durumları gösterilir.
+- Kayıtlı listelerin arka planda yüklenmesi, daha yeni bir liste işleminin sonucunu değiştirmez.
+
+WGT 3.0.0 ile uyumludur; WGT ve eklenti sürümleri değişmedi. M3U film birleştirmesi yalnız açık ad/yıl eşleşmelerine uygulanır; site ve Xtream katalogları birleştirilmez. Tizen 3 emülatöründe kaynak seçimi/oynatma ve kontrollü ilerleme testleri doğrulandı. Kullanıcı kısa adresten indirmeyi ayrıca doğruladı; geliştirme testlerinde Dropbox indirmesinde aralıklı native ağ ayrıştırma hatası da görüldü. Vidrame/OK.ru örnekleri ve bu ağ hatası çözüldü olarak sunulmaz; sonraki incelemeye bırakıldı.
+
 ## 2.4.4 · 31 Aralık 2026
 
 - M3U listeleri liste başına 64 MiB ve 200.000 kayıt destekler; büyük USB dosyaları parça parça okunur ve kaydedilir.

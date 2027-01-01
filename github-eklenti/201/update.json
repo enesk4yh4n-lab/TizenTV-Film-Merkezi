@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "channel": "stable",
-  "revision": 155,
-  "updateVersion": "2.4.4",
+  "revision": 156,
+  "updateVersion": "2.4.5",
   "minAppVersion": "3.0.0",
   "requires": [
     "unified-repository-v1",
@@ -12,9 +12,26 @@
     "user-iptv-network-v1",
     "core-managed-network-v1"
   ],
-  "manifest": "versions/2.4.4/manifest.json",
-  "manifestSha256": "592f5ebaebd3ca72a319109b779276c0ce3e3c59f7bcb5b69e78cedcba9a43ed",
+  "manifest": "versions/2.4.5/manifest.json",
+  "manifestSha256": "1e22280930cb93e599494d2e7237e2d4ef8a5c47ef91e504d713c167842b30cb",
   "alternatives": [
+    {
+      "schemaVersion": 1,
+      "channel": "stable",
+      "revision": 155,
+      "updateVersion": "2.4.4",
+      "minAppVersion": "3.0.0",
+      "requires": [
+        "unified-repository-v1",
+        "media-fragment-32-mib",
+        "managed-plugin-budgets-v1",
+        "dns-patterns-v2",
+        "user-iptv-network-v1",
+        "core-managed-network-v1"
+      ],
+      "manifest": "versions/2.4.4/manifest.json",
+      "manifestSha256": "592f5ebaebd3ca72a319109b779276c0ce3e3c59f7bcb5b69e78cedcba9a43ed"
+    },
     {
       "schemaVersion": 1,
       "channel": "stable",
@@ -116,23 +133,6 @@
       ],
       "manifest": "versions/2.3.2/manifest.json",
       "manifestSha256": "23ed429dd2c5044b76d0ee51f99f9c149edecba543e0237b00873f68fbecefa4"
-    },
-    {
-      "schemaVersion": 1,
-      "channel": "stable",
-      "revision": 148,
-      "updateVersion": "2.3.1",
-      "minAppVersion": "3.0.0",
-      "requires": [
-        "unified-repository-v1",
-        "media-fragment-32-mib",
-        "managed-plugin-budgets-v1",
-        "dns-patterns-v2",
-        "user-iptv-network-v1",
-        "core-managed-network-v1"
-      ],
-      "manifest": "versions/2.3.1/manifest.json",
-      "manifestSha256": "2967a8d4e9911f72f12e839b84a72c2fdf6dcd1a286c6f4aa2e14d584e69bf27"
     },
     {
       "schemaVersion": 1,
